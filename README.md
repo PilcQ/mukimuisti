@@ -1,36 +1,64 @@
 # MukiMuisti
 
-Muumimukien keräilijän muistiapu: katso kaupassa, onko muki jo omassa kaapissasi.
+Muumimukien keräilijän muistiapu puhelimeen. Kaupassa näet heti, onko muki jo omassa kaapissasi, joten et osta samaa vahingossa kahdesti.
 
-**Avaa sovellus:** https://pilcq.github.io/mukimuisti/
+**Sovellus:** https://pilcq.github.io/mukimuisti/
 
-- **Kokoelma** ruudukkona tai listana, haku ja suodatus
-- **Arvo**: koko kokoelman hintahaarukka, omat hankintahinnat ja arvokkaimmat mukit
-- **Kauppatila**, joka varoittaa, jos muki löytyy jo kokoelmasta
-- **Viivakoodi**: skannaa kameralla tai kirjoita numerot. Sovellus tunnistaa koodit, jotka olet tallentanut omiin mukeihisi
-- **Omat kuvat** kameralla tai galleriasta
-- **Mukilista sähköpostilla** itselle tai muulle vastaanottajalle, oman sähköpostisovelluksen kautta
-- **Varmuuskopio** tiedostoon ja palautus siitä
-- Toimii ilman verkkoa ensimmäisen avauksen jälkeen
+<img src="kuvat/kokoelma.png" width="260" alt="Kokoelma: seitsemän mukia ruudukkona ja koko kokoelman hintahaarukka"> <img src="kuvat/kauppatila.png" width="260" alt="Kauppatila: varoitus Löytyy jo kokoelmastasi!"> <img src="kuvat/arvo.png" width="260" alt="Kokoelman arvo: hintahaarukka, hankintahinnat ja arvokkaimmat mukit">
+
+Kuvissa on esimerkkitietoja.
+
+## Ominaisuudet
+
+- **Kokoelma** ruudukkona tai listana. Hae nimellä, värillä, hahmolla, vuodella tai viivakoodilla, ja suodata ja järjestä mukit.
+- **Kauppatila** kertoo, löytyykö muki jo kokoelmastasi. Hae kirjoittamalla, mukin kuvalla tai viivakoodilla.
+- **Viivakoodi** luetaan kameralla tai kuvasta, tai numerot voi kirjoittaa. Sovellus tunnistaa koodit, jotka olet tallentanut omiin mukeihisi. Luettelossa ei ole koodeja valmiina.
+- **Koko kokoelman hintahaarukka** näkyy yläreunassa. Napauta sitä, niin näet myös hankintahinnat ja arvokkaimmat mukit.
+- **Mukin tiedot:** kuva, julkaisuvuodet, väri, hahmo, hinta-arvio, hankintahinta, määrä, kunto, tarra, viivakoodi ja muistiinpanot. Vain nimi on pakollinen.
+- **Tiedot täyttyvät itsestään**, kun muki on sovelluksen 23 mukin luettelossa. Linkki hinta-arvioon syntyy jokaiselle mukille.
+- **Mukilista sähköpostilla** itselle tai muulle. Viesti avautuu omaan sähköpostisovellukseesi, ja hankintahinnat voi jättää pois.
+- **Varmuuskopio** tiedostoon ja palautus siitä.
+- Toimii ilman verkkoa ensimmäisen avauksen jälkeen. Vaalea ja tumma ulkoasu.
+
+## Kuntoluokat
+
+| Kunto | Tarkoittaa |
+|---|---|
+| Uudenveroinen | Ei käytön jälkiä |
+| Hyvä | Vähän käytön jälkiä, esimerkiksi pieniä naarmuja |
+| Käytetty | Selviä käytön jälkiä, mutta muki on ehjä |
+| Vaurioitunut | Särö, lohkeama tai korjattu kohta |
+
+Lisäksi voit merkitä, onko tarra tallella. Luokat mukailevat [Finmugin kuntoluokkia](https://finmug.fi/en/pages/finmugin-kuntoluokat-tarravaihtoehdot-ja-pohjaleimat), ja Vaurioitunut on oma lisäys. Kunto ei muuta hinta-arviota.
 
 ## Asennus puhelimeen
 
-- **iPhone:** avaa sivu Safarissa, valitse Jaa ja sitten Lisää Koti-valikkoon.
-- **Android:** avaa sivu Chromessa, avaa valikko ja valitse Lisää aloitusnäytölle tai Asenna sovellus.
+- **iPhone:** avaa sovellus Safarissa ja valitse Jaa → Lisää Koti-valikkoon.
+- **Android:** avaa sovellus Chromessa ja valitse valikosta ⋮ Asenna sovellus tai Lisää aloitusnäytölle.
+
+Lisää mukit vasta aloitusnäytön kuvakkeesta avattuun sovellukseen, koska se ei välttämättä näe selaimessa tallennettuja mukeja. Voit siirtää ne varmuuskopiolla.
 
 ## Hyvä tietää
 
-- Kokoelma tallentuu vain käyttämääsi selaimeen. Ota varmuuskopio asetuksista.
-- Kuvantunnistus on prototyypissä simuloitu ja vertaa vain kuvan värejä. Oikea tunnistuspalvelu liitetään funktioon `recognizeMug`. API-avainta ei saa tallentaa tähän repositorioon.
-- Luettelon hinnat ovat [Muumimukit.comin](https://www.muumimukit.com/) arvioita vuodelta 2023.
+- **Tietosuoja:** mukit, kuvat ja sähköpostiosoite tallentuvat vain omaan selaimeesi. Jos tyhjennät selaimen tiedot, kokoelma katoaa, joten ota varmuuskopio.
+- **Tunnistus mukin kuvasta on simuloitu.** Se vertaa vain kuvan värejä luetteloon ja erehtyy usein.
+- **Hinta-arviot** ovat [Muumimukit.comin](https://www.muumimukit.com/) arvioita vuodelta 2023 ja suuntaa-antavia.
 
-## Tiedostot
+## Kehittäjälle
 
 | Tiedosto | Tarkoitus |
 |---|---|
 | `index.html` | Koko sovellus ja mukiluettelo `MUG_CATALOG_DB` |
-| `sw.js` | Käyttö ilman verkkoa |
-| `vendor/` | [ZXing](https://github.com/zxing-js/library) viivakoodin lukuun (Apache 2.0) |
+| `sw.js` | Käyttö ilman verkkoa. Nosta `CACHE`-versiota, kun tiedostoluettelo muuttuu |
 | `manifest.webmanifest`, `icons/` | Asennus aloitusnäytölle |
+| `vendor/` | [ZXing](https://github.com/zxing-js/library) viivakoodin lukuun (Apache 2.0) |
 
-Epävirallinen harrasteprojekti. Ei yhteyttä Moomin Charactersiin eikä Arabiaan. Repositoriossa ei ole virallisia Muumi-kuvituksia.
+Koontivaihetta ei ole: `main`-haaran muutos julkaistaan GitHub Pagesiin. Oikea kuvantunnistus liitetään funktioon `recognizeMug` oman palvelimen kautta. API-avainta ei saa tallentaa tähän repositorioon.
+
+## Tuki
+
+Löysitkö virheen tai puuttuuko jotain? [Kerro siitä GitHubissa](https://github.com/PilcQ/mukimuisti/issues).
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/pilcq)
+
+Epävirallinen [Kulppa Labsin](https://www.kulppalabs.fi/) harrasteprojekti. Ei yhteyttä Moomin Charactersiin eikä Arabiaan. Repositoriossa ei ole virallisia Muumi-kuvituksia.
