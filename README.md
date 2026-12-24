@@ -7,6 +7,7 @@ Muumimukien keräilijän muistiapu: katso kaupassa, onko muki jo omassa kaapissa
 - **Kokoelma** ruudukkona tai listana, haku ja suodatus
 - **Arvo**: koko kokoelman hintahaarukka, omat hankintahinnat ja arvokkaimmat mukit
 - **Kauppatila**, joka varoittaa, jos muki löytyy jo kokoelmasta
+- **Viivakoodi**: skannaa kameralla tai kirjoita numerot. Sovellus tunnistaa koodit, jotka olet tallentanut omiin mukeihisi
 - **Omat kuvat** kameralla tai galleriasta
 - **Mukilista sähköpostilla** itselle tai muulle vastaanottajalle, oman sähköpostisovelluksen kautta
 - **Varmuuskopio** tiedostoon ja palautus siitä
@@ -29,6 +30,7 @@ Muumimukien keräilijän muistiapu: katso kaupassa, onko muki jo omassa kaapissa
 |---|---|
 | `index.html` | Koko sovellus ja mukiluettelo `MUG_CATALOG_DB` |
 | `sw.js` | Käyttö ilman verkkoa |
+| `vendor/` | [ZXing](https://github.com/zxing-js/library) viivakoodin lukuun (Apache 2.0) |
 | `manifest.webmanifest`, `icons/` | Asennus aloitusnäytölle |
 
 Epävirallinen harrasteprojekti. Ei yhteyttä Moomin Charactersiin eikä Arabiaan. Repositoriossa ei ole virallisia Muumi-kuvituksia.

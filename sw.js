@@ -1,7 +1,7 @@
 /* MukiMuisti toimii ilman verkkoa: tallennettu versio avautuu heti ja päivittyy taustalla.
    Nosta version numeroa, kun ASSETS-lista muuttuu. */
-const CACHE = 'mukimuisti-v1';
-const ASSETS = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'mukimuisti-v2';
+const ASSETS = ['./', 'manifest.webmanifest', 'vendor/zxing-0.23.0.min.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const FONTS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 
 self.addEventListener('install', e => e.waitUntil(

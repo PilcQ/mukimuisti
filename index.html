@@ -119,6 +119,13 @@ nav [aria-current=page]{color:var(--hot)}
 nav .plus{width:72px;height:72px;border-radius:50%;background:var(--hot);color:var(--onhot);place-content:center;justify-self:center;margin-top:-34px;border:5px solid var(--card);padding:0}
 .plus svg{width:34px;height:34px}
 
+/* viivakoodi */
+.over{z-index:4}
+.finder{position:relative;height:210px;border-radius:24px;overflow:hidden;background:#0c1a1e}
+.finder video{width:100%;height:100%;object-fit:cover;display:block}
+.finder i{position:absolute;inset:26% 9%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 200px rgb(0 0 0/.35)}
+.codeline{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.codeline .alt{width:auto}
+
 /* allekirjoitus */
 .signature{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding:20px 24px 0}
 .signature a{display:grid;place-items:center;min-height:44px;border-radius:10px}
@@ -136,6 +143,7 @@ nav .plus{width:72px;height:72px;border-radius:50%;background:var(--hot);color:v
 .photo svg{height:150px}.photo img{width:100%;height:100%;object-fit:contain}
 label{display:grid;gap:5px;font-size:15px;font-weight:600}
 label input,label textarea{font-weight:400;font-size:16px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:11px 13px;width:100%}
+label select{max-width:none;width:100%;height:50px;font-weight:400;font-size:16px;border:1.5px solid var(--line);background:var(--card);padding:0 12px}
 textarea{min-height:84px;resize:vertical}
 .box{background:var(--fill);border-radius:20px;padding:14px;display:grid;gap:4px}
 .box .line:last-child{border:0}
@@ -170,9 +178,10 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
       <section id="v-shop" hidden>
         <div class="top"><h1 style="font-size:32px">Onko minulla tämä?</h1><p style="margin-top:6px">Tarkista muki ennen kuin ostat sen.</p></div>
         <div class="pad">
-          <div class="search"><span data-i="search"></span><input id="sq" type="search" placeholder="Mukin nimi, väri tai vuosi" aria-label="Pikahaku" autocomplete="off"></div>
+          <div class="search"><span data-i="search"></span><input id="sq" type="search" placeholder="Nimi, väri, vuosi tai viivakoodi" aria-label="Pikahaku" autocomplete="off"></div>
           <button class="main" id="b-scan"><span data-i="cam"></span>Skannaa kuvalla</button>
-          <div class="two"><button class="alt" id="b-scangal">Valitse kuva</button><button class="alt" id="b-scandemo">Esimerkkikuva</button></div>
+          <button class="main" id="b-code"><span data-i="code"></span>Skannaa tai kirjoita viivakoodi</button>
+          <button class="alt" id="b-scangal">Valitse kuva mukista</button>
           <div id="shopout" aria-live="polite" style="display:grid;gap:14px"></div>
         </div>
       </section>
@@ -192,6 +201,16 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" hidden>
     <header><button class="icon" id="b-close" aria-label="Sulje"></button><h2 id="sh-title" tabindex="-1"></h2></header>
     <div class="body" id="sh-body"></div><div class="foot" id="sh-foot"></div>
+  </div>
+  <div class="sheet over" id="scanner" role="dialog" aria-modal="true" aria-labelledby="sc-title" hidden>
+    <header><button class="icon" id="sc-close" aria-label="Sulje viivakoodin luku"></button><h2 id="sc-title" tabindex="-1">Viivakoodi</h2></header>
+    <div class="body">
+      <div class="finder" id="sc-finder"><video id="sc-video" playsinline muted></video><i></i></div>
+      <p id="sc-msg" role="status"></p>
+      <button class="alt" id="sc-photo"><span data-i="cam"></span>Ota kuva viivakoodista</button>
+      <button class="alt" id="sc-gal">Valitse kuva viivakoodista</button>
+      <form id="sc-form" style="display:grid;gap:10px"><label for="sc-code">Tai kirjoita viivakoodi<input id="sc-code" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Numerot viivojen alta"></label><button class="main">Käytä koodia</button></form>
+    </div>
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
 </div>
@@ -277,13 +296,14 @@ const inProduction = m => spans(m.years).some(s => s[1] === 9999);
 function matches(m, q){
   return norm(q).split(' ').every(w => /^(19|20)\d\d$/.test(w)
     ? spans(m.years).some(([a, b]) => w >= a && w <= b)
-    : norm([m.name, m.color, m.character].join(' ')).includes(w));
+    : norm([m.name, m.color, m.character].join(' ')).includes(w) || w.length > 3 && !!m.codes?.some(c => c.includes(w)));
 }
 const I = {
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>', plus:'<path d="M12 4.5v15M4.5 12h15"/>',
   cam:'<path d="M3.5 8h4l1.6-2.5h5.8L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
   shelf:'<path d="M3 11h18M3 20.500h18M6 5h6v6H6zM12 6.500h2v3h-2M13 14.500h5v6h-5z"/>', bag:'<path d="M5 8h14l1 12.500H4zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
   mail:'<path d="M3.500 6h17v12.500h-17zM4 6.500l8 6.500 8-6.500"/>',
+  code:'<path d="M4 5v14M7.500 5v14M11 5v14M13.500 5v14M17 5v14M20 5v14"/>',
   gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>'
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
@@ -312,7 +332,24 @@ let canStore = true;
 let db = {mugs:null, layout:'grid', sort:'new'};
 const photoOk = p => /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(p || '') ? p : '';
 const num = v => { const s = String(v ?? '').replace(/\s/g, '').replace(',', '.'); return s === '' || !isFinite(s) || +s < 0 ? null : +s; };
-const clean = m => ({id:String(m.id || uid()), catalogId:MUG_CATALOG_DB.some(c => c.id === m.catalogId) ? m.catalogId : '', name:String(m.name).slice(0, 120), character:String(m.character || ''), years:String(m.years || ''), color:String(m.color || ''), tint:String(m.tint || ''), motif:String(m.motif || ''), min:num(m.min), max:num(m.max), priceYear:num(m.priceYear), paid:num(m.paid), photo:photoOk(m.photo), notes:String(m.notes || ''), url:safeUrl(m.url), qty:Math.max(1, Math.round(num(m.qty) || 1)), added:+m.added || Date.now(), sample:!!m.sample});
+/* Kuntoluokat. Kunto ei muuta hintahaarukkaa, koska luotettavaa kerrointa ei ole. */
+const CONDITIONS = {
+  uusi:['Uudenveroinen', 'Ei käytön jälkiä.'],
+  hyva:['Hyvä', 'Vähän käytön jälkiä, esimerkiksi pieniä naarmuja.'],
+  kaytetty:['Käytetty', 'Selviä käytön jälkiä, mutta muki on ehjä.'],
+  vaurio:['Vaurioitunut', 'Särö, lohkeama tai korjattu kohta.']
+};
+const condText = m => [CONDITIONS[m.condition]?.[0], m.sticker ? 'tarra tallella' : ''].filter(Boolean).join(', ');
+/* Viivakoodi: EAN-13, EAN-8 tai UPC-A (tallennetaan 13-numeroisena). Tarkistusnumeron pitää täsmätä. */
+function normCode(v){
+  let c = String(v ?? '').replace(/[\s-]/g, '');
+  if (!/^(\d{8}|\d{12}|\d{13})$/.test(c)) return '';
+  if (c.length === 12) c = '0' + c;
+  return [...c].reverse().reduce((s, d, i) => s + d * (i % 2 ? 3 : 1), 0) % 10 ? '' : c;
+}
+const codeList = l => [...new Set((Array.isArray(l) ? l : []).map(normCode).filter(Boolean))];
+const byCode = c => c && db.mugs.find(m => m.codes.includes(c));
+const clean = m => ({id:String(m.id || uid()), catalogId:MUG_CATALOG_DB.some(c => c.id === m.catalogId) ? m.catalogId : '', name:String(m.name).slice(0, 120), character:String(m.character || ''), years:String(m.years || ''), color:String(m.color || ''), tint:String(m.tint || ''), motif:String(m.motif || ''), min:num(m.min), max:num(m.max), priceYear:num(m.priceYear), paid:num(m.paid), codes:codeList(m.codes), condition:Object.hasOwn(CONDITIONS, m.condition) ? m.condition : '', sticker:m.sticker === true, photo:photoOk(m.photo), notes:String(m.notes || ''), url:safeUrl(m.url), qty:Math.max(1, Math.round(num(m.qty) || 1)), added:+m.added || Date.now(), sample:!!m.sample});
 const fromCatalog = c => clean({...c, id:uid(), catalogId:c.id});
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.mugs)) db = {...db, ...s, mugs:s.mugs.filter(m => m && m.name).map(clean)}; } catch (e) {}
 if (!db.mugs) db.mugs = SAMPLES.map((id, i) => ({...fromCatalog(MUG_CATALOG_DB.find(c => c.id === id)), sample:true, added:Date.now() - i}));
@@ -328,6 +365,8 @@ function commit(mugs){
   toast('Tallennus ei onnistunut. Selaimen muisti voi olla täynnä.');
   return false;
 }
+/* Linkki hinta-arvioon syntyy itsestään: mukin oma sivu tai haku mukin nimellä. Aiemmin itse tallennettu linkki säilyy. */
+const priceUrl = m => safeUrl(m.url) || MUG_CATALOG_DB.find(c => c.id === m.catalogId)?.url || SRC + '?s=' + encodeURIComponent(m.name);
 const ownedBy = c => db.mugs.find(m => m.catalogId ? m.catalogId === c.id : norm(m.name) === norm(c.name));
 
 /* ---------- Kuvat ---------- */
@@ -339,22 +378,16 @@ async function shrink(src, max = 640){
   return c.toDataURL('image/jpeg', .72);
 }
 let onPhoto = null;
-const pick = (input, cb) => { onPhoto = cb; $(input).value = ''; $(input).click(); };
+let photoMax = 640;
+const pick = (input, cb, max = 640) => { onPhoto = cb; photoMax = max; $(input).value = ''; $(input).click(); };
 for (const id of ['f-cam', 'f-gal']) $(id).addEventListener('change', async e => {
   const f = e.target.files[0], cb = onPhoto; if (!f || !cb) return;
   const u = URL.createObjectURL(f);
-  try { cb(await shrink(u)); } catch (err) { toast('Kuvaa ei voitu avata. Kokeile JPG- tai PNG-kuvaa.'); }
+  try { cb(await shrink(u, photoMax)); } catch (err) { toast('Kuvaa ei voitu avata. Kokeile JPG- tai PNG-kuvaa.'); }
   URL.revokeObjectURL(u);
 });
-/* Esimerkkikuva piirretään itse, joten työnkulkua voi kokeilla ilman mukia */
-async function demoPhoto(){
-  const l = MUG_CATALOG_DB.filter(m => m.tint), m = l[Math.floor(Math.random() * l.length)];
-  const svg = mugSVG(m).replace('viewBox="0 0 118 100"', 'viewBox="-20 -18 158 134" width="632" height="536"');
-  return shrink('data:image/svg+xml,' + encodeURIComponent(svg));
-}
-
 /* ---------- Näkymät ---------- */
-let view = 'collection', filter = 'all', scan = null, chosen = null;
+let view = 'collection', filter = 'all', scan = null, chosen = null, code = '';
 const FILTERS = {all:['Kaikki', () => true], prod:['Tuotannossa', inProduction], old:['Poistuneet', m => spans(m.years).length > 0 && !inProduction(m)], photo:['Oma kuva', m => !!m.photo], multi:['Tuplat', m => m.qty > 1]};
 const SORT = {new:(a, b) => b.added - a.added, name:(a, b) => a.name.localeCompare(b.name, 'fi'), value:(a, b) => (b.max ?? b.min ?? -1) - (a.max ?? a.min ?? -1), year:(a, b) => (spans(a.years)[0]?.[0] ?? 9999) - (spans(b.years)[0]?.[0] ?? 9999)};
 
@@ -383,17 +416,25 @@ const tag = own => own ? '<span class="tag have">Löytyy jo</span>' : '<span cla
 function verdict(c){
   const own = c.owned || ownedBy(c);
   return own
-    ? `<div class="verdict have" role="alert"><span class="pic">${pic(own)}</span><h2>Löytyy jo kokoelmastasi!</h2><p>${esc(own.name)}, ${own.qty} kpl${own.sample ? ' (esimerkkimuki)' : ''}</p><button class="alt" data-open="${esc(own.id)}">Katso omaa mukiasi</button></div>`
+    ? `<div class="verdict have" role="alert"><span class="pic">${pic(own)}</span><h2>Löytyy jo kokoelmastasi!</h2><p>${esc(own.name)}, ${own.qty} kpl${own.sample ? ' (esimerkkimuki)' : ''}</p>${code && !own.codes.includes(code) ? `<button class="main" data-link="${esc(own.id)}">Tallenna viivakoodi tähän mukiin</button>` : ''}<button class="alt" data-open="${esc(own.id)}">Katso omaa mukiasi</button></div>`
     : `<div class="verdict free"><span class="pic">${pic(c)}</span><h2>Ei ole kokoelmassasi</h2><p>${esc(c.name)}, ${price(c)}</p><button class="main" data-addcat="${esc(c.id)}">Lisää kokoelmaan</button></div>`;
 }
+/* Tuntematon koodi ei tarkoita, ettei mukia ole: koodi vain puuttuu mukin tiedoista. */
+const unknownCode = c => `<div class="box"><h2 style="font-size:20px">Viivakoodi ei ole vielä tuttu</h2><p>Koodia ${c} ei ole tallennettu yhteenkään mukiisi. Muki voi silti olla kokoelmassasi, joten hae se vielä nimellä. Voit samalla tallentaa koodin mukiin.</p></div>`;
 function renderShop(){
-  const out = $('shopout'), q = $('sq').value.trim();
+  const out = $('shopout'), q = $('sq').value.trim(), typed = /^[\d\s-]{8,}$/.test(q);
+  if (!chosen && !scan && typed) {
+    const c = normCode(q), own = byCode(c);
+    out.innerHTML = own ? verdict({...own, owned:own}) : c ? unknownCode(c) + `<button class="main" data-usecode="${c}">Hae muki nimellä</button><button class="alt" data-addcode="${c}">Lisää uutena mukina</button>` : '<p class="hint">Viivakoodissa on 8, 12 tai 13 numeroa. Tarkista, että kaikki numerot ovat oikein.</p>';
+    return;
+  }
   if (chosen) { out.innerHTML = verdict(chosen) + `<button class="text" data-back>${scan ? 'Takaisin ehdotuksiin' : 'Takaisin hakuun'}</button>`; return; }
   if (scan) {
     out.innerHTML = scan.busy ? `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><p>Tunnistetaan mukia…</p>`
       : `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><h2 style="font-size:20px">Mikä näistä se on?</h2><div>${scan.hits.map(c => line(c, tag(ownedBy(c)), `data-choose="${esc(c.id)}"`)).join('')}</div><p class="hint">Tunnistus on simuloitu ja vertaa vain kuvan värejä. Varmista muki itse.</p><button class="text" data-endscan>Ei mikään näistä, haen nimellä</button>`;
     return;
   }
+  if (!q && code) { out.innerHTML = unknownCode(code) + `<button class="alt" data-addcode="${code}">Lisää uutena mukina</button>`; return; }
   if (!q) { out.innerHTML = `<p class="hint">Haku käy läpi oman kokoelmasi ja sovelluksen ${MUG_CATALOG_DB.length} mukin luettelon.</p>`; return; }
   const mine = db.mugs.filter(m => matches(m, q)), rest = MUG_CATALOG_DB.filter(c => !ownedBy(c) && matches(c, q));
   if (!mine.length && !rest.length) { out.innerHTML = `<div class="box"><h2 style="font-size:20px">Kokoelmastasi ei löytynyt osumaa</h2><p>Mukia ”${esc(q)}” ei ole myöskään luettelossa. Tarkista kirjoitusasu tai kokeile hahmon nimeä.</p></div><button class="alt" data-addname>Lisää se uutena mukina</button>`; return; }
@@ -407,6 +448,83 @@ async function startScan(photo){
   catch (e) { if (scan === s) { scan = null; renderShop(); toast('Tunnistus ei onnistunut. Kokeile hakua.'); } }
 }
 
+function useCode(c){
+  const own = byCode(c); scan = null; $('sq').value = '';
+  code = own ? '' : c; chosen = own ? {...own, owned:own} : null;
+  renderShop(); $('shopout').scrollIntoView({block:'nearest'});
+}
+
+/* ---------- Viivakoodin luku ----------
+   ZXing on mukana omana tiedostonaan, koska iPhonen Safarissa ei ole omaa viivakooditunnistusta.
+   Kaikki tapahtuu laitteella, joten luku toimii ilman verkkoa eikä kuvia lähetetä minnekään. */
+let zx = null, stream = null, scanRun = 0, onCode = null, scanOpener = null;
+const loadZXing = () => zx ||= new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'vendor/zxing-0.23.0.min.js';
+  s.onload = () => ok(window.ZXing); s.onerror = () => { zx = null; s.remove(); no(new Error('zxing')); };
+  document.head.append(s);
+});
+function readBarcode(Z, ctx, w, h){
+  const d = ctx.getImageData(0, 0, w, h).data, g = new Uint8ClampedArray(w * h);
+  for (let i = 0; i < g.length; i++) g[i] = (d[i*4] * 3 + d[i*4+1] * 6 + d[i*4+2]) / 10;
+  const reader = new Z.MultiFormatReader();
+  reader.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A]], [Z.DecodeHintType.TRY_HARDER, true]]));
+  for (const B of [Z.HybridBinarizer, Z.GlobalHistogramBinarizer]) {
+    try { const c = normCode(reader.decode(new Z.BinaryBitmap(new B(new Z.RGBLuminanceSource(g, w, h)))).getText()); if (c) return c; } catch (e) {}
+  }
+  return '';
+}
+async function barcodeFromPhoto(src){
+  const Z = await loadZXing(), i = await loadImage(src), c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently:true});
+  for (const max of [1600, 900, 500]) for (const turn of [false, true]) {
+    const k = Math.min(1, max / Math.max(i.width, i.height)), w = Math.round(i.width * k), h = Math.round(i.height * k);
+    c.width = turn ? h : w; c.height = turn ? w : h;
+    if (turn) { x.translate(h, 0); x.rotate(Math.PI / 2); }
+    x.drawImage(i, 0, 0, w, h);
+    const found = readBarcode(Z, x, c.width, c.height); if (found) return found;
+  }
+  return '';
+}
+function stopCamera(){ scanRun++; stream?.getTracks().forEach(t => t.stop()); stream = null; $('sc-video').srcObject = null; }
+function closeScanner(){ stopCamera(); $('scanner').hidden = true; $('sheet').inert = false; $('app').inert = !!sheet; if (scanOpener?.isConnected) scanOpener.focus({preventScroll:true}); }
+function gotCode(c){ const cb = onCode; navigator.vibrate?.(60); closeScanner(); cb?.(c); }
+function openScanner(cb){
+  onCode = cb; scanOpener = document.activeElement; $('sc-code').value = '';
+  $('scanner').hidden = false; $('app').inert = $('sheet').inert = true; $('sc-title').focus({preventScroll:true});
+  startCamera();
+}
+async function startCamera(){
+  stopCamera(); const run = scanRun, live = () => run === scanRun, msg = t => { if (live()) $('sc-msg').textContent = t; };
+  $('sc-finder').hidden = false; msg('Avataan kameraa…');
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw 0;
+    const s = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}}});
+    if (!live()) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s; $('sc-video').srcObject = s; await $('sc-video').play();
+  } catch (e) { if (live()) { stopCamera(); $('sc-finder').hidden = true; $('sc-msg').textContent = 'Suora kamerakuva ei ole käytettävissä. Ota kuva viivakoodista tai kirjoita numerot.'; } return; }
+  let Z; try { Z = await loadZXing(); } catch (e) { msg('Viivakoodin lukija ei latautunut. Kirjoita numerot.'); return; }
+  msg('Kohdista viivakoodi kehykseen.');
+  const v = $('sc-video'), c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently:true}); let last = '';
+  while (live()) {
+    if (v.videoWidth) {
+      /* Luetaan vain ruudulla näkyvä keskikaista. Sama koodi vaaditaan kahdesti peräkkäin. */
+      const k = Math.max(v.clientWidth / v.videoWidth, v.clientHeight / v.videoHeight), w = v.clientWidth / k, h = v.clientHeight / k * .6;
+      c.width = Math.round(Math.min(w, 1000)); c.height = Math.round(c.width * h / w);
+      x.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
+      const found = readBarcode(Z, x, c.width, c.height);
+      if (found && found === last) return gotCode(found);
+      if (found) last = found;
+    }
+    await new Promise(r => setTimeout(r, 120));
+  }
+}
+const barcodePhoto = async src => {
+  const run = scanRun; $('sc-msg').textContent = 'Luetaan viivakoodia…';
+  let c = ''; try { c = await barcodeFromPhoto(src); } catch (e) {}
+  if ($('scanner').hidden || run !== scanRun) return;
+  if (c) gotCode(c); else $('sc-msg').textContent = 'Kuvasta ei löytynyt viivakoodia. Ota kuva lähempää ja suoraan edestä tai kirjoita numerot.';
+};
+const CODE_HELP = 'Tarkista viivakoodi. Siinä on 8, 12 tai 13 numeroa.';
+
 /* ---------- Sivut: tiedot, lomake, asetukset ---------- */
 let sheet = null, draft = null, opener = null;
 function openSheet(kind, title, body, foot = ''){
@@ -417,9 +535,9 @@ function openSheet(kind, title, body, foot = ''){
 function closeSheet(){ sheet = draft = null; $('sheet').hidden = true; $('app').inert = false; if (opener?.isConnected) opener.focus({preventScroll:true}); }
 function openMug(id){
   const m = db.mugs.find(x => x.id === id); if (!m) return;
-  const url = safeUrl(m.url), rows = [['Hahmo', m.character], ['Julkaisuvuodet', m.years], ['Väri', cap(m.color)], ['Hinta-arvio', price(m) + (hasPrice(m) && m.priceYear ? ` (vuoden ${m.priceYear} arvio)` : '')], ['Hankintahinta', m.paid == null ? '' : nf(m.paid) + ' €' + (m.qty > 1 ? ' yhteensä' : '')], ['Määrä', m.qty + ' kpl'], ['Muistiinpanot', m.notes]].filter(r => r[1]);
+  const url = priceUrl(m), rows = [['Hahmo', m.character], ['Julkaisuvuodet', m.years], ['Väri', cap(m.color)], ['Hinta-arvio', price(m) + (hasPrice(m) && m.priceYear ? ` (vuoden ${m.priceYear} arvio)` : '')], ['Hankintahinta', m.paid == null ? '' : nf(m.paid) + ' €' + (m.qty > 1 ? ' yhteensä' : '')], ['Määrä', m.qty + ' kpl'], ['Kunto', cap(condText(m))], ['Viivakoodi', m.codes.join(', ')], ['Muistiinpanot', m.notes]].filter(r => r[1]);
   openSheet('mug', m.name, `<div class="photo">${pic(m)}</div><dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
-    <div class="box"><b>Tarkista ajantasainen hinta</b>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(url).hostname.replace('www.', ''))}</a>` : ''}<a href="https://www.mukify.com" target="_blank" rel="noopener noreferrer">mukify.com</a></div>`,
+    <div class="box"><b>Tarkista ajantasainen hinta</b><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${url.includes('/?s=') ? 'Hae nimellä: ' : ''}${esc(new URL(url).hostname.replace('www.', ''))}</a><a href="https://www.mukify.com" target="_blank" rel="noopener noreferrer">mukify.com</a></div>`,
     `<div class="two"><button class="alt" data-del="${esc(m.id)}">Poista</button><button class="main" data-edit="${esc(m.id)}">Muokkaa</button></div>`);
 }
 const field = (id, label, v, extra = '') => `<label for="${id}">${label}<input id="${id}" value="${esc(v)}" autocomplete="off" ${extra}></label>`;
@@ -434,11 +552,15 @@ function openForm(m, editId = ''){
     <div id="d-sugg"></div><div id="d-dup" aria-live="polite"></div>
     <div class="two">${field('d-years', 'Julkaisuvuodet', m.years, 'placeholder="2015–2021"')}${field('d-color', 'Väri', m.color)}</div>
     ${field('d-char', 'Hahmo', m.character)}
-    <div class="two">${field('d-min', 'Hinta vähintään €', m.min == null ? '' : nf(m.min), 'inputmode="decimal"')}${field('d-max', 'Hinta enintään €', m.max == null ? '' : nf(m.max), 'inputmode="decimal"')}</div>
+    <p class="hint">Hinta-arvio ja linkki siihen tulevat itsestään, jos muki on luettelossa. Muuten voit jättää hinnan tyhjäksi.</p>
+    <div class="two">${field('d-min', 'Hinta vähintään €', m.min == null ? '' : nf(m.min), 'inputmode="decimal" placeholder="Valinnainen"')}${field('d-max', 'Hinta enintään €', m.max == null ? '' : nf(m.max), 'inputmode="decimal" placeholder="Valinnainen"')}</div>
     <div class="two">${field('d-paid', 'Hankintahinta €', m.paid == null ? '' : nf(m.paid), 'inputmode="decimal" placeholder="Jos tiedossa" aria-describedby="d-paidhint"')}${field('d-qty', 'Määrä, kpl', m.qty || 1, 'type="number" min="1" inputmode="numeric"')}</div>
     <p class="hint" id="d-paidhint">Hankintahinta on kaikista kappaleista yhteensä maksamasi summa.</p>
-    <label for="d-notes">Muistiinpanot<textarea id="d-notes" placeholder="Kunto, ostopaikka, pohjaleima">${esc(m.notes)}</textarea></label>
-    ${field('d-url', 'Linkki hinta-arvioon', m.url, 'type="url" placeholder="https://"')}`,
+    <label for="d-cond">Kunto<select id="d-cond"><option value="">Ei merkitty</option>${Object.entries(CONDITIONS).map(([k, c]) => `<option value="${k}" ${k === m.condition ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label>
+    <p class="hint" id="d-condhint" aria-live="polite"></p>
+    <label class="check"><input type="checkbox" id="d-sticker" ${m.sticker ? 'checked' : ''}>Tarra tallella</label>
+    <div class="codeline">${field('d-codes', 'Viivakoodi', codeList(m.codes).join(', '), 'inputmode="numeric" placeholder="Numerot viivojen alta"')}<button class="alt" data-scancode>${icon('code')}Skannaa</button></div>
+    <label for="d-notes">Muistiinpanot<textarea id="d-notes" placeholder="Ostopaikka, pohjaleima, muuta muistettavaa">${esc(m.notes)}</textarea></label>`,
     `<button class="main" data-save>${editId ? 'Tallenna muutokset' : 'Tallenna kokoelmaan'}</button>`);
   drawDraft();
 }
@@ -447,23 +569,36 @@ function drawDraft(){
   $('d-photo').innerHTML = pic({...d.base, name:$('d-name').value, photo:d.photo, tint:norm(color) === norm(d.base.color) && d.base.tint || tintOf(color)});
   $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Tunnistetaan…' : 'Tunnista kuvasta (AI + tietokanta)';
   $('d-hits').innerHTML = d.hits ? `<div class="box"><b>Valitse oikea muki</b>${d.hits.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}<p class="hint">Tunnistus on simuloitu ja vertaa vain kuvan värejä. Oikeassa versiossa nimen tunnistaa tekoäly, esim. Gemini AI tai muu kuvantunnistuspalvelu.</p></div>`
-    : d.photo || d.busy ? '' : '<p class="hint">Ota ensin kuva tai <button class="text" data-demo style="padding:0;color:var(--hot)">kokeile esimerkkikuvalla</button></p>';
+    : d.photo || d.busy ? '' : '<p class="hint">Ota tai valitse ensin kuva, niin voit käyttää tunnistusta.</p>';
+  $('d-condhint').textContent = CONDITIONS[$('d-cond').value]?.[1] || 'Uudenveroinen: ei käytön jälkiä. Hyvä: vähän jälkiä. Käytetty: selviä jälkiä, mutta ehjä. Vaurioitunut: särö, lohkeama tai korjaus.';
   const dup = duplicate();
-  $('d-dup').innerHTML = dup ? `<p class="alert">Löytyy jo kokoelmastasi! Sinulla on ${dup.qty} kpl.</p>` : '';
+  $('d-dup').innerHTML = dup ? `<p class="alert">Löytyy jo kokoelmastasi! ${esc(dup.name)}, ${dup.qty} kpl.</p>` : '';
 }
 /* Luettelosta valittu tunniste pätee vain niin kauan kuin nimi on sama */
 const draftCatalogId = () => { const n = norm($('d-name').value), c = MUG_CATALOG_DB.find(x => x.id === draft.base.catalogId); return c && (norm(c.name) === n || norm(draft.base.name) === n) ? c.id : lookup(n)?.id || ''; };
-const duplicate = () => { const n = norm($('d-name').value), id = draftCatalogId(); return n && db.mugs.find(m => m.id !== draft.editId && (id && m.catalogId === id || norm(m.name) === n)); };
+const duplicate = () => { const n = norm($('d-name').value), id = draftCatalogId(); return n && db.mugs.find(m => m.id !== draft.editId && (id && m.catalogId === id || norm(m.name) === n)) || draftCodes().map(byCode).find(m => m && m.id !== draft.editId); };
+const draftCodes = () => codeList($('d-codes').value.split(/[,;]/));
 function suggest(){
   const q = $('d-name').value, hit = q.trim().length > 1 && !lookup(q) ? MUG_CATALOG_DB.filter(c => matches(c, q)).slice(0, 4) : [];
   $('d-sugg').innerHTML = hit.length ? `<div class="box"><b>Täytä tiedot luettelosta</b>${hit.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}</div>` : '';
 }
 function fill(c){
   draft.base = {...draft.base, ...c, id:draft.base.id, catalogId:c.id};
-  const v = {name:c.name, years:c.years, color:c.color, char:c.character, min:nf(c.min), max:nf(c.max), url:c.url};
+  const v = {name:c.name, years:c.years, color:c.color, char:c.character, min:nf(c.min), max:nf(c.max)};
   for (const k in v) $('d-' + k).value = v[k];
-  draft.hits = null; $('d-sugg').innerHTML = ''; drawDraft();
+  draft.hits = draft.auto = null; draft.autoId = c.id; $('d-sugg').innerHTML = ''; drawDraft();
   $('d-name').scrollIntoView({block:'center'});
+}
+/* Kun kirjoitettu nimi on luettelossa, tyhjät tiedot täyttyvät. Jos nimi vaihtuu, itse täytetyt tiedot poistuvat. */
+function autofill(){
+  const c = lookup($('d-name').value), f = c ? {years:c.years, color:c.color, char:c.character, min:nf(c.min), max:nf(c.max)} : {}, old = draft.auto || {};
+  if ((c?.id || '') === (draft.autoId || '')) return;
+  for (const k in old) if ($('d-' + k).value === old[k]) $('d-' + k).value = '';
+  if (draft.autoId) draft.base = {...draft.base, min:null, max:null, priceYear:null, color:'', tint:'', motif:''};
+  draft.auto = {}; draft.autoId = c?.id || '';
+  for (const k in f) if (f[k] && !$('d-' + k).value) { $('d-' + k).value = f[k]; draft.auto[k] = f[k]; }
+  if (c) { const a = draft.auto; draft.base = {...draft.base, motif:c.motif, ...(a.color || !c.color ? {color:c.color, tint:c.tint} : {}), ...(a.min && a.max ? {min:c.min, max:c.max, priceYear:c.priceYear} : {})}; }
+  drawDraft();
 }
 async function identifyDraft(){
   const d = draft; if (!d.photo) { toast('Ota tai valitse ensin kuva.'); return; }
@@ -480,16 +615,16 @@ function saveDraft(){
   if (g('max') && max == null) return stop('d-max', 'Tarkista enimmäishinta.');
   const paid = num(g('paid'));
   if (g('paid') && paid == null) return stop('d-paid', 'Tarkista hankintahinta.');
-  if (g('url') && !safeUrl(g('url'))) return stop('d-url', 'Linkin pitää alkaa https://');
+  if (g('codes').split(/[,;]/).some(c => c.trim() && !normCode(c))) return stop('d-codes', CODE_HELP);
   if (min != null && max != null && min > max) [min, max] = [max, min];
   const same = min === (b.min ?? null) && max === (b.max ?? null), dup = duplicate(), qty = Math.max(1, Math.round(num(g('qty')) || 1));
-  const color = g('color');
-  const m = clean({...b, id:draft.editId || uid(), catalogId:draftCatalogId(), name, years:g('years'), color, character:g('char'), tint:norm(color) === norm(b.color) && b.tint || tintOf(color), min, max, priceYear:same ? b.priceYear : new Date().getFullYear(), paid, photo:draft.photo, notes:g('notes'), url:g('url'), qty, sample:false, added:draft.editId ? b.added : Date.now()});
+  const color = g('color'), cid = draftCatalogId(), own = b.url && !MUG_CATALOG_DB.some(c => c.url === b.url) ? b.url : '', url = own || MUG_CATALOG_DB.find(c => c.id === cid)?.url || '';
+  const m = clean({...b, id:draft.editId || uid(), catalogId:cid, name, years:g('years'), color, character:g('char'), tint:norm(color) === norm(b.color) && b.tint || tintOf(color), min, max, priceYear:same ? b.priceYear : new Date().getFullYear(), paid, codes:draftCodes(), condition:g('cond'), sticker:$('d-sticker').checked, photo:draft.photo, notes:g('notes'), url, qty, sample:false, added:draft.editId ? b.added : Date.now()});
   let next, msg;
   if (draft.editId) { next = db.mugs.map(x => x.id === m.id ? m : x); msg = 'Muutokset tallennettu'; }
-  else if (dup) { next = db.mugs.map(x => x.id === dup.id ? {...x, qty:x.qty + qty, paid:x.paid == null && paid == null ? null : (x.paid || 0) + (paid || 0), photo:x.photo || m.photo, notes:[x.notes, m.notes].filter(Boolean).join('\n'), sample:false} : x); msg = `Lisätty tuplana: nyt ${dup.qty + qty} kpl.` + ((dup.paid == null) !== (paid == null) ? ' Tarkista hankintahinta.' : ''); }
+  else if (dup) { next = db.mugs.map(x => x.id === dup.id ? {...x, qty:x.qty + qty, paid:x.paid == null && paid == null ? null : (x.paid || 0) + (paid || 0), codes:codeList([...x.codes, ...m.codes]), photo:x.photo || m.photo, condition:x.condition || m.condition, sticker:x.sticker || m.sticker, notes:[x.notes, m.notes, x.condition && m.condition && x.condition !== m.condition ? `Lisätyn kappaleen kunto: ${condText(m)}` : ''].filter(Boolean).join('\n'), sample:false} : x); msg = `Lisätty tuplana: nyt ${dup.qty + qty} kpl.` + ((dup.paid == null) !== (paid == null) ? ' Tarkista hankintahinta.' : ''); }
   else { next = [m, ...db.mugs]; msg = 'Muki lisätty kokoelmaan'; }
-  if (commit(next)) { closeSheet(); chosen = null; renderShop(); toast(msg); }
+  if (commit(next)) { closeSheet(); chosen = null; code = ''; renderShop(); toast(msg); }
 }
 function remove(id){
   const old = db.mugs, m = old.find(x => x.id === id);
@@ -526,7 +661,7 @@ function listText(){
   const l = myMugs(), p = l.filter(hasPrice), bought = mailPaid ? l.filter(m => m.paid != null) : [];
   return [`Mukikokoelmani ${new Date().toLocaleDateString('fi-FI')}`, `Mukeja yhteensä ${l.reduce((s, m) => s + m.qty, 0)} kpl`,
     `Arvioitu yhteisarvo ${total(l)}${p.length < l.length ? ` (${l.length - p.length} ilman hintaa)` : ''}`, ...(bought.length ? [`Maksettu yhteensä ${nf(paidSum(bought))} € (${bought.length}/${l.length} mukista tiedossa)`] : []), '',
-    ...l.flatMap((m, i) => [`${i + 1}. ${m.name}, ${m.qty} kpl`, ...[['Hahmo', m.character], ['Vuodet', m.years], ['Väri', m.color], ['Hinta-arvio', hasPrice(m) ? price(m) + (m.priceYear ? ` (${m.priceYear})` : '') : ''], ['Hankintahinta', mailPaid && m.paid != null ? nf(m.paid) + ' €' : ''], ['Muistiinpanot', m.notes.replace(/\s*\n\s*/g, '; ')], ['Linkki', m.url]].filter(r => r[1]).map(r => `   ${r[0]}: ${r[1]}`), '']),
+    ...l.flatMap((m, i) => [`${i + 1}. ${m.name}, ${m.qty} kpl`, ...[['Hahmo', m.character], ['Vuodet', m.years], ['Väri', m.color], ['Hinta-arvio', hasPrice(m) ? price(m) + (m.priceYear ? ` (${m.priceYear})` : '') : ''], ['Hankintahinta', mailPaid && m.paid != null ? nf(m.paid) + ' €' : ''], ['Kunto', cap(condText(m))], ['Viivakoodi', m.codes.join(', ')], ['Muistiinpanot', m.notes.replace(/\s*\n\s*/g, '; ')], ['Linkki', priceUrl(m)]].filter(r => r[1]).map(r => `   ${r[0]}: ${r[1]}`), '']),
     'Lähetetty MukiMuistista'].join('\n');
 }
 /* Sähköpostisovellukset katkaisevat liian pitkän linkin, tietokoneella jo noin 2 000 merkin kohdalla */
@@ -584,17 +719,20 @@ let tt; function toast(msg, undo){
 /* ---------- Tapahtumat ---------- */
 for (const s of document.querySelectorAll('[data-i]')) s.innerHTML = icon(s.dataset.i);
 $('b-settings').innerHTML = icon('gear'); $('b-mail').innerHTML = icon('mail'); $('b-mail').onclick = openMail; $('b-value').onclick = openValue; $('b-close').innerHTML = icon('close');
-const go = v => { view = v; chosen = null; if (v === 'shop') scan = null; $('scroller').scrollTop = 0; render(); };
+const go = v => { view = v; chosen = null; code = ''; if (v === 'shop') scan = null; $('scroller').scrollTop = 0; render(); };
 $('n-collection').onclick = () => go('collection'); $('n-shop').onclick = () => go('shop');
 $('b-add').onclick = () => openForm({}); $('b-settings').onclick = openSettings; $('b-close').onclick = closeSheet;
 $('b-clear').onclick = () => { const old = db.mugs; if (commit(old.filter(m => !m.sample))) toast('Esimerkit poistettu', () => commit([...db.mugs, ...old.filter(m => m.sample)])); };
 $('q').oninput = render; $('sq').oninput = () => { scan = chosen = null; renderShop(); };
 $('sort').onchange = e => { db.sort = e.target.value; save(); render(); };
 $('b-scan').onclick = () => pick('f-cam', startScan); $('b-scangal').onclick = () => pick('f-gal', startScan);
-$('b-scandemo').onclick = async () => startScan(await demoPhoto());
+$('b-code').onclick = () => openScanner(useCode); $('sc-close').innerHTML = icon('close'); $('sc-close').onclick = closeScanner;
+$('sc-photo').onclick = () => pick('f-cam', barcodePhoto, 1600); $('sc-gal').onclick = () => pick('f-gal', barcodePhoto, 1600);
+$('sc-form').onsubmit = e => { e.preventDefault(); const c = normCode($('sc-code').value); if (c) gotCode(c); else { toast(CODE_HELP); $('sc-code').focus(); } };
+document.addEventListener('visibilitychange', () => { if ($('scanner').hidden) return; if (!document.hidden) startCamera(); else stopCamera(); });
 const setPhoto = d => p => { if (draft !== d) return; d.photo = p; d.hits = null; drawDraft(); };
 const cat = id => MUG_CATALOG_DB.find(c => c.id === id);
-document.addEventListener('click', async e => {
+document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.open) openMug(d.open);
   else if (d.f) { filter = d.f; render(); }
@@ -605,14 +743,17 @@ document.addEventListener('click', async e => {
   else if (d.own) { const m = db.mugs.find(x => x.id === d.own); chosen = {...m, owned:m}; renderShop(); }
   else if ('back' in d) { chosen = null; renderShop(); }
   else if ('endscan' in d) { scan = null; renderShop(); $('sq').focus(); }
-  else if (d.addcat) openForm({...cat(d.addcat), catalogId:d.addcat, photo:scan?.photo || ''});
-  else if ('addname' in d) openForm({name:$('sq').value.trim()});
+  else if (d.addcat) openForm({...cat(d.addcat), catalogId:d.addcat, photo:scan?.photo || '', codes:[code]});
+  else if ('addname' in d) openForm({name:$('sq').value.trim(), codes:[code]});
+  else if (d.usecode) { useCode(d.usecode); $('sq').focus(); }
+  else if (d.addcode) openForm({codes:[d.addcode]});
+  else if (d.link) { const c = code; if (commit(db.mugs.map(m => m.id === d.link ? {...m, codes:codeList([...m.codes, c])} : m))) { useCode(c); toast('Viivakoodi tallennettu. Muki tunnistuu jatkossa siitä.'); } }
+  else if ('scancode' in d) { const x = draft; openScanner(c => { if (draft !== x) return; $('d-codes').value = codeList([...$('d-codes').value.split(/[,;]/), c]).join(', '); drawDraft(); $('d-codes').focus(); }); }
   else if (d.edit) openForm(db.mugs.find(m => m.id === d.edit), d.edit);
   else if (d.del) remove(d.del);
   else if (d.fill) fill(cat(d.fill));
   else if ('cam' in d) pick('f-cam', setPhoto(draft));
   else if ('gal' in d) pick('f-gal', setPhoto(draft));
-  else if ('demo' in d) { const x = draft; setPhoto(x)(await demoPhoto()); if (draft === x) identifyDraft(); }
   else if ('identify' in d) identifyDraft();
   else if ('save' in d) saveDraft();
   else if ('mail' in d) openMail();
@@ -620,16 +761,17 @@ document.addEventListener('click', async e => {
   else if ('export' in d) exportData();
   else if ('import' in d) { $('f-json').value = ''; $('f-json').click(); }
 });
-$('sh-body').addEventListener('input', e => { if (!draft) return; if (e.target.id === 'd-name') suggest(); if (/d-(name|color)/.test(e.target.id)) drawDraft(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
+$('sh-body').addEventListener('input', e => { if (!draft) return; if (e.target.id === 'd-name') suggest(); if (/d-(name|color|codes|cond)/.test(e.target.id)) drawDraft(); });
+$('sh-body').addEventListener('change', e => { if (draft && e.target.id === 'd-name') autofill(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('scanner').hidden) closeScanner(); else if (sheet) closeSheet(); });
 
 render();
 if (!save()) toast('Selain ei salli tallennusta. Muutokset eivät säily.');
 
 /* Keskeneräinen lomake säilyy, kun sivusta julkaistaan uusi versio */
-const DF = ['name', 'years', 'color', 'char', 'min', 'max', 'qty', 'notes', 'url', 'paid'];
-window.claude?.hot?.snapshot?.(() => ({view, draft:draft && {editId:draft.editId, base:draft.base, photo:draft.photo, v:DF.map(k => $('d-' + k).value)}}));
-window.claude?.hot?.ready?.(s => { if (!s?.view) return; go(s.view); if (s.draft) { openForm({...s.draft.base, photo:s.draft.photo}, s.draft.editId); DF.forEach((k, i) => $('d-' + k).value = s.draft.v[i]); drawDraft(); } });
+const DF = ['name', 'years', 'color', 'char', 'min', 'max', 'qty', 'notes', 'paid', 'codes', 'cond'];
+window.claude?.hot?.snapshot?.(() => ({view, draft:draft && {editId:draft.editId, base:draft.base, photo:draft.photo, v:DF.map(k => $('d-' + k).value), sticker:$('d-sticker').checked}}));
+window.claude?.hot?.ready?.(s => { if (!s?.view) return; go(s.view); if (s.draft) { openForm({...s.draft.base, photo:s.draft.photo}, s.draft.editId); DF.forEach((k, i) => $('d-' + k).value = s.draft.v[i]); $('d-sticker').checked = !!s.draft.sticker; drawDraft(); } });
 /* Aloitusnäyttö ja käyttö ilman verkkoa, kun sovellus on omalla sivullaan (manifest.webmanifest ja sw.js vieressä) */
 if (!window.claude && isSecureContext && /^https?:$/.test(location.protocol)) {
   for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'icons/icon-180.png']]) document.head.append(Object.assign(document.createElement('link'), {rel, href}));
