@@ -166,7 +166,7 @@ label input,label textarea{font-weight:400;font-size:16px;border:1.5px solid var
 label select{max-width:none;width:100%;height:50px;font-weight:400;font-size:16px;border:1.5px solid var(--line);background:var(--card);padding:0 12px}
 textarea{min-height:84px;resize:vertical}
 .box{background:var(--fill);border-radius:20px;padding:14px;display:grid;gap:4px}
-.box .line:last-child{border:0}
+.box .line:last-child{border:0}.box .alt{background:var(--card)}
 .alert{background:var(--warn);color:var(--warnink);border-radius:18px;padding:12px 14px;font-weight:600}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 18px}
 dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
@@ -185,6 +185,7 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
           <div class="stats"><div><div class="big" id="s-count"></div><span>kokoelmassa</span></div><button id="b-value"><span class="big" id="s-value"></span><span id="s-label"></span></button></div>
         </div>
         <div class="note" id="samplenote"><span>Mukana on esimerkkimukeja.</span><button id="b-clear">Poista ne</button></div>
+        <div class="note" id="syncnote" hidden><span id="syncnote-text"></span><button id="b-sync"></button></div>
         <div class="tools" id="tools">
           <div class="find"><div class="search"><span data-i="search"></span><input id="q" type="search" placeholder="Nimi, väri tai vuosi" aria-label="Hae kokoelmasta" autocomplete="off"></div><button class="icon" id="b-view" aria-label="Järjestys ja näkymä" aria-expanded="false" aria-controls="viewrow"><span data-i="sort"></span></button></div>
           <div class="row" id="viewrow" hidden>
@@ -234,6 +235,10 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
   <dialog class="ask" id="ask" aria-labelledby="ask-title">
     <h2 id="ask-title">Suljetaanko tallentamatta?</h2><p>Lomakkeelle täyttämäsi tiedot katoavat.</p>
     <button class="main" id="ask-stay">Jatka muokkausta</button><button class="alt" id="ask-drop">Sulje tallentamatta</button>
+  </dialog>
+  <dialog class="ask" id="choice" aria-labelledby="choice-title">
+    <h2 id="choice-title"></h2><p id="choice-text"></p>
+    <button class="main" id="choice-a"></button><button class="alt" id="choice-b"></button>
   </dialog>
   <div class="toast" id="toast" role="status" hidden></div>
 </div>
@@ -371,10 +376,101 @@ const pic = m => m.photo ? `<img src="${esc(m.photo)}" alt="Oma kuva: ${esc(m.na
 const COLORS = {punainen:'#dc5048', sininen:'#5b93cf', vaaleansininen:'#a9d3ea', tummansininen:'#34508a', vihrea:'#a5cf8b', tummanvihrea:'#3f7a5c', turkoosi:'#5dc1bd', lila:'#b698d8', violetti:'#8467b0', roosa:'#efb3c0', vaaleanpunainen:'#f3b9c8', pinkki:'#e57fa3', keltainen:'#f2cf5b', oranssi:'#eb9550', aprikoosi:'#f3b78d', ruskea:'#a0714f', harmaa:'#a3a8ae', valkoinen:'#eef0ef', musta:'#3a3d42', beige:'#dccfb4'};
 const tintOf = color => norm(color).split(' ').map(w => COLORS[w]).find(Boolean) || '';
 
+/* SYNC:alku */
+/* ---------- Mukien yhdistäminen laitteen ja tilin välillä ----------
+   Ei sivun käsittelyä eikä verkkoa. Testit: node --test. Palvelinpuoli: supabase/migrations.
+   db.sync on null ilman tiliä, muuten:
+     owner    tili, jolle laitteen mukit kuuluvat
+     epoch    tilin mukien versio: vaihtuu, kun mukit poistetaan tililtä
+     seq      viimeisin palvelimelta haettu muutosnumero
+     at       {mukin id: muutoksen aika ms}, uusin muutos voittaa
+     pending  mukit, joiden muutos tai poisto pitää vielä lähettää
+   Esimerkkimukeja (sample) ei lähetetä. photoLater = kuva on tilillä mutta ei mahtunut tähän selaimeen. */
+const SYNC = (() => {
+  const BATCH_CHARS = 400000, PHOTO_CHARS = 500000;
+  function wire(m){
+    const {sample, photoLater, ...data} = m;
+    if (photoLater || (data.photo || '').length > PHOTO_CHARS) delete data.photo;
+    return data;
+  }
+  const same = (a, b) => JSON.stringify(wire(a)) === JSON.stringify(wire(b));
+  /* Laitteen kello voi olla jäljessä, joten oma muutos on aina uudempi kuin se, johon se perustuu */
+  function touch(sync, ids, now){
+    const at = {...sync.at};
+    for (const id of ids) at[id] = Math.max(now, (at[id] || 0) + 1);
+    return {...sync, at, pending:[...new Set([...sync.pending, ...ids])]};
+  }
+  /* Merkitsee lähetettäviksi mukit, jotka lisättiin, muuttuivat tai poistettiin */
+  function track(sync, before, after, now){
+    const old = new Map(before.filter(m => !m.sample).map(m => [m.id, m])), own = after.filter(m => !m.sample), kept = new Set(own.map(m => m.id));
+    const ids = [...own.filter(m => !old.has(m.id) || !same(old.get(m.id), m)).map(m => m.id), ...[...old.keys()].filter(id => !kept.has(id))];
+    return ids.length ? touch(sync, ids, now) : sync;
+  }
+  /* Seuraava erä. Kuvat ovat isoja, joten erä rajataan koon mukaan. */
+  function batch(sync, mugs){
+    const byId = new Map(mugs.map(m => [m.id, m])), out = []; let size = 0;
+    for (const id of sync.pending) {
+      const m = byId.get(id), c = {id, at:sync.at[id], data:m ? wire(m) : null}, n = JSON.stringify(c).length;
+      if (out.length && (size + n > BATCH_CHARS || out.length >= 100)) break;
+      out.push(c); size += n;
+    }
+    return out;
+  }
+  /* Yhdistää palvelimen vastauksen mukeihin, jotka ovat voineet muuttua lähetyksen aikana */
+  function apply(sync, mugs, sent, res, clean){
+    const at = {...sync.at}, pending = new Set(sync.pending), byId = new Map(mugs.map(m => [m.id, m])), received = [];
+    for (const a of res.acks) if (sent.find(c => c.id === a.id)?.at === at[a.id]) { at[a.id] = a.at; pending.delete(a.id); }
+    for (const row of res.rows) {
+      if (pending.has(row.id) ? at[row.id] > row.at : at[row.id] === row.at) continue;
+      if (row.data === null) byId.delete(row.id);
+      else { byId.set(row.id, clean({...row.data, id:row.id})); received.push(row.id); }
+      at[row.id] = row.at; pending.delete(row.id);
+    }
+    return {mugs:[...byId.values()], received, sync:{...sync, epoch:res.epoch, seq:res.seq, at, pending:[...pending]}};
+  }
+  /* Parit [laitteen muki, tilin muki], jotka ovat luettelon tai nimen mukaan sama muki eri tunnisteella */
+  function twins(local, remote, norm){
+    const live = [...remote].filter(([, r]) => r.data), ids = new Set(local.map(m => m.id)), used = new Set(), out = [];
+    for (const m of local) {
+      if (m.sample || remote.get(m.id)?.data) continue;
+      const hit = live.find(([id, r]) => !used.has(id) && !ids.has(id) && (m.catalogId && r.data.catalogId === m.catalogId || norm(r.data.name) === norm(m.name)));
+      if (hit) { used.add(hit[0]); out.push([m.id, hit[0]]); }
+    }
+    return out;
+  }
+  /* Sama muki molemmilla: tilin tiedot jäävät voimaan, ja laitteen tiedot täyttävät puuttuvat kohdat */
+  function join(r, l){
+    const m = {...r};
+    for (const k of ['photo', 'years', 'color', 'character', 'condition', 'url', 'paid']) if ((m[k] ?? '') === '') m[k] = l[k];
+    if (!r.color && l.color) { m.tint = l.tint; m.motif = l.motif; }
+    if (r.min == null && r.max == null) { m.min = l.min; m.max = l.max; m.priceYear = l.priceYear; }
+    m.sticker = r.sticker || l.sticker; m.qty = Math.max(r.qty, l.qty); m.codes = [...new Set([...r.codes, ...l.codes])];
+    if (l.notes && !r.notes.includes(l.notes)) m.notes = [r.notes, l.notes].filter(Boolean).join('\n');
+    return m;
+  }
+  /* Liittää laitteen mukit tiliin ensimmäisellä kerralla. Kummankaan mukeja ei poisteta.
+     remote on Map: id -> {at, data}. merge yhdistää samat mukit, muuten molemmat jäävät erikseen. */
+  function attach(owner, local, remote, {epoch, seq}, merge, now, clean, norm){
+    const sync = {owner, epoch, seq, at:{}, pending:[]}, pairs = new Map(merge ? twins(local, remote, norm) : []), byId = new Map(), received = [];
+    for (const [id, r] of remote) { sync.at[id] = r.at; if (r.data) { byId.set(id, clean({...r.data, id})); received.push(id); } }
+    const ids = [];
+    for (const l of local) {
+      const id = pairs.get(l.id) || l.id, r = byId.get(id);
+      if (l.sample || !r) { byId.set(l.id, l); if (!l.sample) ids.push(l.id); continue; }
+      const m = clean(join(r, l)); byId.set(id, m); if (!same(m, r)) ids.push(id);
+    }
+    return {mugs:[...byId.values()], received, sync:touch(sync, [...new Set(ids)], now)};
+  }
+  /* Selaimen muisti on rajallinen: tililtä tulleet kuvat voi jättää tilille */
+  const dropPhotos = (mugs, ids, pending) => { const drop = new Set(ids.filter(id => !pending.includes(id))); return mugs.map(m => drop.has(m.id) && m.photo ? {...m, photo:'', photoLater:true} : m); };
+  return {track, batch, apply, twins, attach, dropPhotos};
+})();
+/* SYNC:loppu */
+
 /* ---------- Tallennus ---------- */
 const KEY = 'mukimuisti.v1';
 let canStore = true;
-let db = {mugs:null, layout:'grid', sort:'new'};
+let db = {mugs:null, layout:'grid', sort:'new', sync:null};
 const photoOk = p => /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(p || '') ? p : '';
 const num = v => { const s = String(v ?? '').replace(/\s/g, '').replace(',', '.'); return s === '' || !isFinite(s) || +s < 0 ? null : +s; };
 /* Kuntoluokat. Kunto ei muuta hintahaarukkaa, koska luotettavaa kerrointa ei ole. */
@@ -394,7 +490,7 @@ function normCode(v){
 }
 const codeList = l => [...new Set((Array.isArray(l) ? l : []).map(normCode).filter(Boolean))];
 const byCode = c => c && db.mugs.find(m => m.codes.includes(c));
-const clean = m => ({id:String(m.id || uid()), catalogId:MUG_CATALOG_DB.some(c => c.id === m.catalogId) ? m.catalogId : '', name:String(m.name).slice(0, 120), character:String(m.character || ''), years:String(m.years || ''), color:String(m.color || ''), tint:String(m.tint || ''), motif:String(m.motif || ''), min:num(m.min), max:num(m.max), priceYear:num(m.priceYear), paid:num(m.paid), codes:codeList(m.codes), condition:Object.hasOwn(CONDITIONS, m.condition) ? m.condition : '', sticker:m.sticker === true, photo:photoOk(m.photo), notes:String(m.notes || ''), url:safeUrl(m.url), qty:Math.max(1, Math.round(num(m.qty) || 1)), added:+m.added || Date.now(), sample:!!m.sample});
+const clean = m => ({id:String(m.id || uid()), catalogId:MUG_CATALOG_DB.some(c => c.id === m.catalogId) ? m.catalogId : '', name:String(m.name).slice(0, 120), character:String(m.character || ''), years:String(m.years || ''), color:String(m.color || ''), tint:String(m.tint || ''), motif:String(m.motif || ''), min:num(m.min), max:num(m.max), priceYear:num(m.priceYear), paid:num(m.paid), codes:codeList(m.codes), condition:Object.hasOwn(CONDITIONS, m.condition) ? m.condition : '', sticker:m.sticker === true, photo:photoOk(m.photo), photoLater:m.photoLater === true && !photoOk(m.photo), notes:String(m.notes || '').slice(0, 20000), url:safeUrl(m.url), qty:Math.max(1, Math.round(num(m.qty) || 1)), added:+m.added || Date.now(), sample:!!m.sample});
 const fromCatalog = c => clean({...c, id:uid(), catalogId:c.id});
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.mugs)) db = {...db, ...s, mugs:s.mugs.filter(m => m && m.name).map(clean)}; } catch (e) {}
 /* Uusi käyttäjä aloittaa tyhjästä hyllystä. Esimerkit saa näkyviin tyhjän hyllyn painikkeesta. */
@@ -404,11 +500,13 @@ function save(){
   try { localStorage.setItem(KEY, JSON.stringify(db)); canStore = true; return true; }
   catch (e) { canStore = false; return false; }
 }
+const readSync = s => s && typeof s.owner === 'string' && typeof s.epoch === 'string' && Array.isArray(s.pending) && s.at ? {owner:s.owner, epoch:s.epoch, seq:+s.seq || 0, at:s.at, pending:s.pending} : null;
+db.sync = readSync(db.sync);
 /* Muutos perutaan, jos se ei mahdu muistiin: käyttäjä ei saa luulla mukin tallentuneen. */
 function commit(mugs){
-  const old = db.mugs; db.mugs = mugs;
-  if (save()) { render(); return true; }
-  db.mugs = old; render();
+  const old = db; db = {...db, mugs, sync:db.sync && SYNC.track(db.sync, db.mugs, mugs, Date.now())};
+  if (save()) { render(); syncSoon(); return true; }
+  db = old; render();
   toast('Tallennus ei onnistunut. Selaimen muisti voi olla täynnä.');
   return false;
 }
@@ -447,6 +545,7 @@ function render(){
   $('s-value').textContent = total(all);
   $('s-label').textContent = miss ? `koko kokoelman arvo, ${miss} ilman hintaa` : 'koko kokoelman arvo';
   $('samplenote').hidden = !all.some(m => m.sample);
+  renderSyncNote();
   /* Tyhjällä hyllyllä ei ole haettavaa eikä arvoa */
   $('tools').hidden = $('b-value').hidden = !all.length;
   $('chips').innerHTML = Object.entries(FILTERS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === filter}">${f[0]}</button>`).join('');
@@ -455,7 +554,7 @@ function render(){
   const list = search(all.filter(FILTERS[filter][1]), $('q').value).sort(SORT[db.sort] || SORT.new);
   $('items').className = !list.length ? '' : db.layout === 'grid' ? 'grid' : 'list';
   $('items').innerHTML = !all.length
-    ? `<div class="empty">${mugSVG({tint:'#efb3c0', motif:'heart'})}<h2>Hylly on vielä tyhjä</h2><p>Lisää mukisi kuvalla tai hae se luettelosta.</p><button class="main" data-add>Lisää ensimmäinen muki</button><button class="alt" data-samples>Kokeile esimerkeillä</button></div>`
+    ? `<div class="empty">${mugSVG({tint:'#efb3c0', motif:'heart'})}<h2>Hylly on vielä tyhjä</h2><p>Lisää mukisi kuvalla tai hae se luettelosta.</p><button class="main" data-add>Lisää ensimmäinen muki</button><button class="alt" data-samples>Kokeile esimerkeillä</button>${canSync() && !user ? '<button class="text" data-account>Hae mukit toiselta laitteelta</button>' : ''}</div>`
     : !list.length ? `<div class="empty"><h2>Ei osumia</h2><p>Kokeile toista hakusanaa tai suodatinta.</p><button class="alt" data-reset>Näytä kaikki mukit</button></div>`
     : list.map(db.layout === 'grid' ? card : m => line(m, `<strong>${price(m)}</strong>`)).join('');
   for (const v of ['collection', 'shop']) { $('v-' + v).hidden = v !== view; view === v ? $('n-' + v).setAttribute('aria-current', 'page') : $('n-' + v).removeAttribute('aria-current'); }
@@ -605,13 +704,13 @@ function syncBack(){
 }
 addEventListener('popstate', () => {
   if (leaving) leaving = false;
-  else { marked = false; if ($('ask').open) $('ask').close(); else if (!$('scanner').hidden) closeScanner(); else if (sheet) dismissSheet(); }
+  else { marked = false; if ($('choice').open) $('choice').close(); else if ($('ask').open) $('ask').close(); else if (!$('scanner').hidden) closeScanner(); else if (sheet) dismissSheet(); }
   syncBack();
 });
 function openMug(id){
   const m = db.mugs.find(x => x.id === id); if (!m) return;
   const url = priceUrl(m), rows = [['Hahmo', m.character], ['Julkaisuvuodet', m.years], ['Väri', cap(m.color)], ['Hinta-arvio', price(m) + (hasPrice(m) && m.priceYear ? ` (vuoden ${m.priceYear} arvio)` : '')], ['Hankintahinta', m.paid == null ? '' : nf(m.paid) + ' €' + (m.qty > 1 ? ' yhteensä' : '')], ['Määrä', m.qty + ' kpl'], ['Kunto', cap(condText(m))], ['Viivakoodi', m.codes.join(', ')], ['Muistiinpanot', m.notes]].filter(r => r[1]);
-  openSheet('mug', m.name, `<div class="photo">${pic(m)}</div><dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+  openSheet('mug', m.name, `<div class="photo">${pic(m)}</div>${m.photoLater ? '<p class="hint">Mukin kuva on tililläsi, mutta se ei mahtunut tämän selaimen muistiin.</p>' : ''}<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
     <div class="box"><b>Tarkista ajantasainen hinta</b><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${url.includes('/?s=') ? 'Hae nimellä: ' : ''}${esc(new URL(url).hostname.replace('www.', ''))}</a><a href="https://www.mukify.com" target="_blank" rel="noopener noreferrer">mukify.com</a></div>`,
     `<div class="two"><button class="alt" data-del="${esc(m.id)}">Poista</button><button class="main" data-edit="${esc(m.id)}">Muokkaa</button></div>`);
 }
@@ -700,7 +799,7 @@ function saveDraft(){
   const color = g('color'), cid = draftCatalogId(), own = b.url && !MUG_CATALOG_DB.some(c => c.url === b.url) ? b.url : '', url = own || MUG_CATALOG_DB.find(c => c.id === cid)?.url || '';
   const m = clean({...b, id:draft.editId || uid(), catalogId:cid, name, years:g('years'), color, character:g('char'), tint:norm(color) === norm(b.color) && b.tint || tintOf(color), min, max, priceYear:same ? b.priceYear : new Date().getFullYear(), paid, codes:draftCodes(), condition:g('cond'), sticker:$('d-sticker').checked, photo:draft.photo, notes:g('notes'), url, qty, sample:false, added:draft.editId ? b.added : Date.now()});
   let next, msg;
-  if (draft.editId) { next = db.mugs.map(x => x.id === m.id ? m : x); msg = 'Muutokset tallennettu'; }
+  if (draft.editId) { next = db.mugs.some(x => x.id === m.id) ? db.mugs.map(x => x.id === m.id ? m : x) : [m, ...db.mugs]; msg = 'Muutokset tallennettu'; }
   else if (dup) { next = db.mugs.map(x => x.id === dup.id ? {...x, qty:x.qty + qty, paid:x.paid == null && paid == null ? null : (x.paid || 0) + (paid || 0), codes:codeList([...x.codes, ...m.codes]), photo:x.photo || m.photo, condition:x.condition || m.condition, sticker:x.sticker || m.sticker, notes:[x.notes, m.notes, x.condition && m.condition && x.condition !== m.condition ? `Lisätyn kappaleen kunto: ${condText(m)}` : ''].filter(Boolean).join('\n'), sample:false} : x); msg = `Lisätty tuplana: nyt ${dup.qty + qty} kpl.` + ((dup.paid == null) !== (paid == null) ? ' Tarkista hankintahinta.' : ''); }
   else { next = [m, ...db.mugs]; msg = 'Muki lisätty kokoelmaan'; }
   if (commit(next)) { closeSheet(); chosen = null; code = ''; renderShop(); toast(msg); }
@@ -710,9 +809,11 @@ function remove(id){
   if (m && commit(old.filter(x => x.id !== id))) { closeSheet(); chosen = null; renderShop(); toast(`${m.name} poistettu`, () => commit([m, ...db.mugs])); }
 }
 function openSettings(){
+  if (canSync()) loadCloud().catch(() => {});
   let used = 0; try { used = (localStorage.getItem(KEY) || '').length; } catch (e) {}
   openSheet('settings', 'Asetukset ja varmuuskopio', `
-    <div class="box"><b>Kokoelma on vain tässä selaimessa</b><p>Jos tyhjennät selaimen tiedot tai vaihdat puhelinta, kokoelma katoaa. Ota varmuuskopio silloin tällöin.</p><p class="hint">Tallennettua dataa noin ${nf(Math.round(used / 1024))} kt. Selaimissa raja on yleensä noin 5 000 kt.</p></div>
+    <div class="box" id="account">${accountHtml()}</div>
+    <p class="hint">Tallennettua dataa noin ${nf(Math.round(used / 1024))} kt. Selaimissa raja on yleensä noin 5 000 kt.</p>
     <button class="alt" data-mail>Lähetä mukilista sähköpostilla</button>
     <button class="main" data-export>Tallenna varmuuskopio</button><button class="alt" data-import>Palauta varmuuskopiosta</button>
     <div class="box"><b>Hinnoista</b><p>Luettelon hintahaarukat ovat Muumimukit.comin arvioita vuodelta 2023. Ne ovat suuntaa-antavia. Tarkista nykyinen hinta mukin linkistä.</p></div>
@@ -789,6 +890,158 @@ $('f-json').addEventListener('change', async e => {
     if (commit([...add, ...old.filter(m => !m.sample && !seen.has(m.id))])) { closeSheet(); toast(`Palautettu ${add.length} mukin tiedot`, () => commit(old)); }
   } catch (err) { toast('Tiedosto ei ole MukiMuistin varmuuskopio.'); }
 });
+/* ---------- Tili ja synkronointi ----------
+   Sama palvelin ja kirjautuminen kuin Penkistä Nousee -sovelluksessa. Kirjasto ladataan vain, kun tiliä käytetään.
+   Julkinen avain on tarkoitettu selaimeen. Mukeihin pääsee vain mukimuisti_*-funktioilla. */
+const CLOUD_URL = 'https://ucdpjogkfwougtswreta.supabase.co', CLOUD_KEY = 'sb_publishable_7FPXqZJxDNnqaKngopoVIw_7smmd7Ie', AUTH_KEY = 'mukimuisti:auth';
+const SYNC_TIMEOUT = 45000, SYNC_EVERY = 30000;
+let cloud = null, loadingCloud = null, user = null, expired = false, syncState = '', syncedAt = 0, syncing = null, syncAgain = false, syncTimer = 0, asked = false;
+/* Claude-esikatselussa ja tiedostona avattuna ei ole kirjautumista */
+function canSync(){ return !window.claude && /^https?:$/.test(location.protocol); }
+const loadCloud = () => loadingCloud ||= new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'vendor/supabase-2.121.0.js';
+  s.onload = ok; s.onerror = () => { s.remove(); no(new Error('supabase')); };
+  document.head.append(s);
+}).then(() => {
+  cloud = window.supabase.createClient(CLOUD_URL, CLOUD_KEY, {auth:{flowType:'pkce', storageKey:AUTH_KEY}, global:{fetch:(u, o = {}) => fetch(u, {...o, signal:o.signal ?? AbortSignal.timeout(SYNC_TIMEOUT)})}});
+}).catch(e => { loadingCloud = null; throw e; });
+async function call(name, args){ const {data, error} = await cloud.rpc(name, args); if (error) throw error; return data; }
+/* Kysymys omassa ikkunassaan. Palauttaa true, false tai null, jos ikkuna suljettiin vastaamatta. */
+function choose(title, text, a, b){
+  return new Promise(ok => {
+    const d = $('choice'); let answer = null;
+    $('choice-title').textContent = title; $('choice-text').textContent = text; $('choice-a').textContent = a; $('choice-b').textContent = b;
+    $('choice-a').onclick = () => { answer = true; d.close(); }; $('choice-b').onclick = () => { answer = false; d.close(); };
+    d.onclose = () => ok(answer); d.showModal();
+  });
+}
+const changes = n => n === 1 ? '1 muutos odottaa' : `${n} muutosta odottaa`;
+function syncText(){
+  const n = db.sync?.pending.length || 0;
+  if (syncState === 'busy') return 'Synkronoidaan…';
+  if (syncState === 'offline') return `Palvelimeen ei saada yhteyttä.${n ? ` ${changes(n)} lähetystä.` : ''} Yritetään uudelleen itsestään.`;
+  if (syncState === 'full') return 'Tilin tila on täynnä, joten kaikki muutokset eivät ole vielä tilillä.';
+  if (syncState === 'device') return 'Tämän selaimen muisti on täynnä, joten kaikki mukit eivät mahtuneet tälle laitteelle.';
+  if (syncState === 'choice') return 'Synkronointi odottaa vastaustasi.';
+  return n ? `${changes(n)} lähetystä.` : syncedAt ? `Synkronoitu klo ${new Date(syncedAt).toLocaleTimeString('fi-FI', {hour:'numeric', minute:'2-digit'})}.` : '';
+}
+function accountHtml(){
+  if (!canSync()) return '<b>Kokoelma on vain tässä selaimessa</b><p>Jos tyhjennät selaimen tiedot tai vaihdat puhelinta, kokoelma katoaa. Ota varmuuskopio silloin tällöin.</p>';
+  if (user) return `<b>Synkronointi on päällä</b><p>${esc(user.email)}</p><p class="hint" role="status">${esc(syncText())}</p>
+    <button class="alt" data-syncnow>Synkronoi nyt</button><button class="alt" data-signout>Kirjaudu ulos</button><button class="text" data-erase>Poista mukit tililtä</button>`;
+  return `<b>${db.sync ? 'Kirjaudu uudelleen' : 'Sama kokoelma kaikilla laitteilla'}</b>
+    <p>${db.sync ? 'Synkronointi on katkennut. Mukisi ovat tallessa tällä laitteella.' : 'Nyt mukit ovat vain tässä selaimessa. Kun kirjaudut, tämän laitteen mukit ja kuvat tallentuvat tilillesi, ja näet ne kaikilla laitteilla, joilla kirjaudut.'}</p>
+    <label class="check"><input type="checkbox" id="a-ok" ${db.sync ? 'checked' : ''}><span>Olen vähintään 13-vuotias ja hyväksyn tietojeni käytön <a href="tietosuoja.html" target="_blank">tietosuojaselosteen</a> mukaisesti.</span></label>
+    <button class="main" data-signin>Kirjaudu Google-tilillä</button>`;
+}
+function renderSyncNote(){
+  const [text, button] = !canSync() ? [] : db.sync && expired ? ['Synkronointi on katkennut.', 'Kirjaudu'] : syncState === 'choice' ? ['Synkronointi odottaa vastaustasi.', 'Jatka']
+    : syncState === 'full' || syncState === 'device' ? ['Kaikki mukit eivät synkronoidu.', 'Lue lisää'] : [];
+  $('syncnote').hidden = !text; $('syncnote-text').textContent = text || ''; $('b-sync').textContent = button || '';
+}
+function renderAccount(){ renderSyncNote(); if (sheet === 'settings' && $('account') && !$('a-ok')?.checked) $('account').innerHTML = accountHtml(); }
+function setSync(state){ syncState = state; if (state === 'ok') syncedAt = Date.now(); renderAccount(); }
+/* Tallentaa palvelimelta tulleen tilan. Jos se ei mahdu, tililtä tulleet kuvat jäävät tilille. */
+function keep(next){
+  const old = db, put = mugs => { db = {...db, mugs, sync:next.sync}; return save(); };
+  if (JSON.stringify([db.mugs, db.sync]) === JSON.stringify([next.mugs, next.sync])) return;
+  if (!put(next.mugs) && !put(SYNC.dropPhotos(next.mugs, next.received, next.sync.pending))) { db = old; save(); throw new Error('device full'); }
+  render();
+}
+/* Istunto poistuu tältä laitteelta myös ilman verkkoa */
+async function endSession(){ user = null; asked = false; try { await cloud.auth.signOut({scope:'local'}); } catch (e) {} try { localStorage.removeItem(AUTH_KEY); } catch (e) {} }
+/* Mukit jäävät laitteelle ilman tiliä */
+function release(){ db = {...db, sync:null}; save(); }
+/* Hakee tilin mukit ja liittää laitteen omat niihin. Palauttaa false, jos käyttäjä ei vielä vastannut. */
+async function attachDevice(){
+  const owner = user.id, remote = new Map(); let res = {seq:0};
+  do {
+    res = await call('mukimuisti_sync', {p_user:owner, p_epoch:res.epoch ?? null, p_since:res.seq, p_changes:[]});
+    if (res.reset) throw new Error('reset');
+    for (const r of res.rows) remote.set(r.id, r);
+  } while (res.more);
+  const own = () => db.mugs.filter(m => !m.sample); let merge = false;
+  if (db.sync && own().length) {   // laitteen mukit kuuluvat toiselle tilille
+    const yes = await choose('Lisätäänkö mukit tähän tiliin?', `Tämän laitteen mukit ovat olleet toisella tilillä. Olet nyt kirjautunut osoitteella ${user.email}.`, 'Lisää tähän tiliin', 'Kirjaudu ulos');
+    if (yes === null) return false;
+    if (!yes) { await endSession(); expired = true; return false; }
+  }
+  const pairs = SYNC.twins(own(), remote, norm);
+  if (pairs.length) {
+    const names = pairs.slice(0, 3).map(([id]) => db.mugs.find(m => m.id === id).name).join(', ') + (pairs.length > 3 ? ` ja ${pairs.length - 3} muuta` : '');
+    merge = await choose('Samoja mukeja molemmissa', `Nämä ovat sekä tällä laitteella että tililläsi: ${names}. Jos ne ovat samat mukit, yhdistä ne. Jos tiedot eroavat, tilin tiedot jäävät voimaan.`, 'Yhdistä samat', 'Pidä erikseen');
+    if (merge === null) return false;
+  }
+  if (user?.id !== owner) return false;
+  keep(SYNC.attach(owner, db.mugs, remote, res, merge, Date.now(), clean, norm));
+  return true;
+}
+async function syncOnce(){
+  await loadCloud();
+  const {data, error} = await cloud.auth.getSession(); if (error) throw error;
+  user = data.session?.user || null; expired = !user;
+  if (!user) return setSync('');
+  setSync('busy');
+  if (db.sync?.owner !== user.id) {
+    if (asked) return setSync('choice');
+    asked = true;
+    if (!await attachDevice()) return setSync(user ? 'choice' : '');
+    asked = false;
+  }
+  for (let more = true; more;) {
+    const owner = user.id, before = db.sync.pending.length, sent = SYNC.batch(db.sync, db.mugs);
+    const res = await call('mukimuisti_sync', {p_user:owner, p_epoch:db.sync.epoch, p_since:db.sync.seq, p_changes:sent});
+    if (db.sync?.owner !== owner) return;
+    if (res.reset) {   // mukit on poistettu tililtä toisella laitteella
+      release(); await endSession(); expired = false; setSync('');
+      toast('Mukit on poistettu tililtä. Ne ovat yhä tällä laitteella.'); return;
+    }
+    keep(SYNC.apply(db.sync, db.mugs, sent, res, clean));
+    more = res.more || db.sync.pending.length > 0 && db.sync.pending.length < before;
+  }
+  setSync('ok');
+}
+/* Yksi synkronointi kerrallaan. Kesken olevan aikana tullut pyyntö ajetaan heti sen perään. */
+function sync(){
+  if (syncing) { syncAgain = true; return syncing; }
+  return syncing = (async () => { do { syncAgain = false; await syncOnce(); } while (syncAgain); })()
+    .catch(e => { console.error('Synkronointi ei onnistunut', e); if (asked && syncState === 'busy') asked = false; setSync(e.message === 'account full' ? 'full' : e.message === 'device full' ? 'device' : 'offline'); })
+    .finally(() => { syncing = null; });
+}
+function syncSoon(){ if (!user) return; clearTimeout(syncTimer); syncTimer = setTimeout(sync, 800); }
+async function signIn(b){
+  if (!$('a-ok').checked) { toast('Vahvista ensin ikäsi ja suostumuksesi.'); $('a-ok').focus(); return; }
+  b.disabled = true;
+  try { await loadCloud(); const {error} = await cloud.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname}}); if (error) throw error; }
+  catch (e) { b.disabled = false; toast('Yhteys palvelimeen ei onnistunut. Yritä uudelleen.'); }
+}
+async function signOut(){
+  await sync(); if (!user) return;
+  const attached = db.sync?.owner === user.id, n = attached ? db.sync.pending.length : 0;
+  if (attached && await choose('Kirjaudutaanko ulos?', n ? `${changes(n)} lähetystä. Jos kirjaudut ulos nyt, ne katoavat.` : 'Mukit poistuvat tältä laitteelta. Ne säilyvät tililläsi, ja näet ne taas, kun kirjaudut.', n ? 'Pysy kirjautuneena' : 'Kirjaudu ulos', n ? 'Kirjaudu ulos silti' : 'Peruuta') !== !n) return;
+  await endSession(); expired = false;
+  if (attached) { db = {...db, mugs:db.mugs.filter(m => m.sample), sync:null}; save(); }
+  setSync(''); closeSheet(); render(); toast('Kirjauduit ulos');
+}
+async function eraseAccount(){
+  if (await choose('Poistetaanko mukit tililtä?', 'Mukit ja kuvat poistuvat palvelimelta pysyvästi, ja synkronointi loppuu. Tällä laitteella olevat mukit säilyvät täällä.', 'Peruuta', 'Poista tililtä') !== false) return;
+  if (db.mugs.some(m => m.photoLater) && await choose('Osa kuvista katoaa', 'Kaikki kuvat eivät mahtuneet tälle laitteelle. Ne ovat vain tililläsi ja mahdollisesti muilla laitteillasi.', 'Peruuta', 'Poista silti') !== false) return;
+  try { await syncing; await call('mukimuisti_delete_account'); } catch (e) { return toast('Yhteys palvelimeen ei onnistunut. Yritä uudelleen.'); }
+  release(); await endSession(); expired = false; setSync(''); render(); toast('Mukit poistettu tililtä');
+}
+async function startSync(){
+  if (!canSync()) return;
+  const url = new URL(location.href), failed = url.searchParams.has('error'), back = url.searchParams.has('code');
+  if (failed) { for (const k of ['error', 'error_code', 'error_description']) url.searchParams.delete(k); history.replaceState(history.state, '', url.pathname + url.search); toast('Kirjautuminen ei onnistunut. Yritä uudelleen.'); }
+  /* Muissa välilehdissä tehdyt muutokset, jottei vanha tila korvaa niitä */
+  addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { const s = JSON.parse(e.newValue); db = {...db, mugs:s.mugs.filter(m => m && m.name).map(clean), sync:readSync(s.sync)}; render(); } catch (err) {} });
+  const due = () => { if (!document.hidden && (user || db.sync)) sync(); };
+  addEventListener('online', due); document.addEventListener('visibilitychange', due); setInterval(due, SYNC_EVERY);
+  let session = null; try { session = localStorage.getItem(AUTH_KEY); } catch (e) {}
+  if (!session && !back && !db.sync) return;
+  await sync(); render();
+  if (back) toast(user ? syncState === 'ok' ? 'Synkronointi on päällä' : 'Kirjauduit sisään' : 'Kirjautuminen ei onnistunut. Yritä uudelleen.');
+}
 let tt; function toast(msg, undo){
   clearTimeout(tt); const t = $('toast'); t.textContent = msg; t.hidden = false;
   if (undo) { const b = document.createElement('button'); b.textContent = 'Kumoa'; b.onclick = () => { t.hidden = true; undo(); }; t.append(b); }
@@ -802,6 +1055,7 @@ const go = v => { view = v; chosen = null; code = ''; if (v === 'shop') scan = n
 $('n-collection').onclick = () => go('collection'); $('n-shop').onclick = () => go('shop');
 $('b-add').onclick = () => openForm({}); $('b-settings').onclick = openSettings; $('b-close').onclick = dismissSheet;
 $('ask-stay').onclick = () => $('ask').close(); $('ask-drop').onclick = () => { $('ask').close(); closeSheet(); };
+$('b-sync').onclick = () => { if (syncState === 'choice') { asked = false; sync(); } else openSettings(); };
 $('b-clear').onclick = () => { const old = db.mugs; if (commit(old.filter(m => !m.sample))) toast('Esimerkit poistettu', () => commit([...db.mugs, ...old.filter(m => m.sample)])); };
 $('q').oninput = render; $('sq').oninput = () => { scan = chosen = null; renderShop(); };
 $('b-view').onclick = () => { const show = $('viewrow').hidden; $('viewrow').hidden = !show; $('b-view').setAttribute('aria-expanded', show); };
@@ -831,7 +1085,7 @@ document.addEventListener('click', e => {
   else if (d.addcode) openForm({codes:[d.addcode]});
   else if (d.link) { const c = code; if (commit(db.mugs.map(m => m.id === d.link ? {...m, codes:codeList([...m.codes, c])} : m))) { useCode(c); toast('Viivakoodi tallennettu. Muki tunnistuu jatkossa siitä.'); } }
   else if ('scancode' in d) { const x = draft; openScanner(c => { if (draft !== x) return; $('d-codes').value = codeList([...$('d-codes').value.split(/[,;]/), c]).join(', '); drawDraft(); $('d-codes').focus(); }); }
-  else if (d.edit) openForm(db.mugs.find(m => m.id === d.edit), d.edit);
+  else if (d.edit) { const m = db.mugs.find(x => x.id === d.edit); if (m) openForm(m, d.edit); else { closeSheet(); toast('Muki on poistettu toisella laitteella.'); } }
   else if (d.del) remove(d.del);
   else if (d.fill) fill(cat(d.fill));
   else if ('cam' in d) pick('f-cam', setPhoto(draft));
@@ -839,16 +1093,22 @@ document.addEventListener('click', e => {
   else if ('identify' in d) identifyDraft();
   else if ('save' in d) saveDraft();
   else if ('mail' in d) openMail();
+  else if ('account' in d) openSettings();
+  else if ('signin' in d) signIn(b);
+  else if ('signout' in d) signOut();
+  else if ('syncnow' in d) sync().then(() => { if (syncState === 'ok') toast('Synkronoitu'); });
+  else if ('erase' in d) eraseAccount();
   else if ('copylist' in d) navigator.clipboard.writeText(listText()).then(() => toast('Lista kopioitu'), () => toast('Kopiointi ei onnistunut. Valitse teksti esikatselusta.'));
   else if ('export' in d) exportData();
   else if ('import' in d) { $('f-json').value = ''; $('f-json').click(); }
 });
 $('sh-body').addEventListener('input', e => { if (!draft) return; if (e.target.id === 'd-name') suggest(); if (/d-(name|years|color|min|max|codes|cond)/.test(e.target.id)) drawDraft(); });
 $('sh-body').addEventListener('change', e => { if (draft && e.target.id === 'd-name') autofill(); });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape' || $('ask').open) return; if (!$('scanner').hidden) closeScanner(); else if (sheet) { e.preventDefault(); dismissSheet(); } });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || $('ask').open || $('choice').open) return; if (!$('scanner').hidden) closeScanner(); else if (sheet) { e.preventDefault(); dismissSheet(); } });
 
 render(); syncBack();
 if (!save()) toast('Selain ei salli tallennusta. Muutokset eivät säily.');
+startSync();
 
 /* Keskeneräinen lomake säilyy, kun sivusta julkaistaan uusi versio */
 window.claude?.hot?.snapshot?.(() => ({view, draft:draft && {editId:draft.editId, base:draft.base, photo:draft.photo, v:DF.map(k => $('d-' + k).value), sticker:$('d-sticker').checked}}));
