@@ -27,6 +27,7 @@ body{margin:0;background:var(--room);color:var(--ink);font:16px/1.5 Figtree,syst
 h1,h2,h3,p{margin:0}
 h1,h2,h3,.big{font-family:Outfit,system-ui,sans-serif;line-height:1.1;font-weight:700}
 button,input,select,textarea{font:inherit;color:inherit}
+::placeholder{color:var(--soft);opacity:1}
 button{cursor:pointer;border:0;background:none;min-height:44px;padding:0 14px;border-radius:14px}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
@@ -617,7 +618,7 @@ function openForm(m, editId = ''){
     <div id="d-sugg"></div><div id="d-dup" aria-live="polite"></div>
     <div class="photo" id="d-photo"></div>
     <div class="two"><button class="alt" data-cam>${icon('cam')}Ota kuva</button><button class="alt" data-gal>Valitse kuva</button></div>
-    <button class="main" data-identify id="d-id">Tunnista kuvasta (AI + tietokanta)</button>
+    <button class="main" data-identify id="d-id">Tunnista kuvasta</button>
     <div id="d-hits" aria-live="polite"></div>
     ${field('d-qty', 'Määrä, kpl', m.qty || 1, 'type="number" min="1" inputmode="numeric"')}
     <details class="more" id="d-more" ${editId ? 'open' : ''}><summary><span><b>Lisätiedot</b><span class="hint" id="d-moretext"></span></span>${icon('down')}</summary><div>
@@ -638,7 +639,7 @@ function openForm(m, editId = ''){
 function drawDraft(){
   const d = draft, color = $('d-color').value;
   $('d-photo').innerHTML = pic({...d.base, name:$('d-name').value, photo:d.photo, tint:norm(color) === norm(d.base.color) && d.base.tint || tintOf(color)});
-  $('d-id').hidden = !d.photo; $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Tunnistetaan…' : 'Tunnista kuvasta (AI + tietokanta)';
+  $('d-id').hidden = !d.photo; $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Tunnistetaan…' : 'Tunnista kuvasta';
   $('d-hits').innerHTML = d.hits ? `<div class="box"><b>Valitse oikea muki</b>${d.hits.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}<p class="hint">Tunnistus on simuloitu ja vertaa vain kuvan värejä. Oikeassa versiossa nimen tunnistaa tekoäly, esim. Gemini AI tai muu kuvantunnistuspalvelu.</p></div>`
     : '';
   $('d-condhint').textContent = CONDITIONS[$('d-cond').value]?.[1] || 'Uudenveroinen: ei käytön jälkiä. Hyvä: vähän jälkiä. Käytetty: selviä jälkiä, mutta ehjä. Vaurioitunut: särö, lohkeama tai korjaus.';
