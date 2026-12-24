@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>MukiMuisti</title>
+<meta name="claude:search" content="MukiMuisti on suomenkielinen mobiilisovellus muumimukien keräilijälle. Siinä selataan omaa mukikokoelmaa ruudukkona tai listana, nähdään arvioitu yhteisarvo, lisätään mukeja kuvan kanssa ja tarkistetaan kaupassa, onko muki jo omassa kaapissa. Pastellisävyinen puhelinnäkymä, jossa piirretyt mukit seisovat hyllyillä. Keräilyluettelo, collection tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#bfe3e0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MukiMuisti">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23bfe3e0'/%3E%3Cpath d='M43 25h5a7 7 0 0 1 0 17h-5' fill='none' stroke='%23c72f5c' stroke-width='5'/%3E%3Cpath d='M16 17h28v27a7 7 0 0 1-7 7H23a7 7 0 0 1-7-7z' fill='%23c72f5c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Outfit:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--room:light-dark(#f6d9dc,#1b2230);--bg:light-dark(#ffffff,#14262b);--top:light-dark(#bfe3e0,#1d4448);
+--ink:light-dark(#17323a,#eaf4f3);--soft:light-dark(#4b636a,#a9c0c2);--line:light-dark(#d3e0e0,#345057);
+--card:light-dark(#ffffff,#1b3238);--fill:light-dark(#eef6f5,#223d43);--shelf:light-dark(#e9cfa9,#7d6546);
+--hot:light-dark(#c72f5c,#ff8fae);--onhot:light-dark(#ffffff,#33000f);
+--warn:light-dark(#ffd9df,#5c1d30);--warnink:light-dark(#7d0f31,#ffe1e8);
+--ok:light-dark(#dcefc9,#274a2c);--okink:light-dark(#234d16,#dcf5d2);--butter:light-dark(#fff0b8,#4b4220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--room);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.big{font-family:Outfit,system-ui,sans-serif;line-height:1.1;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;padding:0 14px;border-radius:14px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+a{color:var(--hot);font-weight:600}
+svg{display:block}
+
+.phone{position:relative;width:100%;height:100%;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:600px){.phone{width:412px;height:min(880px,calc(100% - 32px));border-radius:42px;border:9px solid light-dark(#17323a,#05090b);box-shadow:0 24px 50px -18px rgb(60 20 40/.45)}}
+.app{flex:1;display:flex;flex-direction:column;min-height:0}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:28px}
+
+/* yläosa */
+.top{background:var(--top);padding:16px 18px 20px;border-radius:0 0 28px 28px}
+.bar{display:flex;align-items:center;justify-content:space-between}
+.bar h1{font-size:22px}
+.icon{width:44px;padding:0;display:grid;place-items:center}
+.icon svg{width:24px;height:24px}
+.stats{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:8px}
+.stats .big{font-size:clamp(27px,8.4vw,33px);white-space:nowrap}
+.stats>div:last-child{text-align:right;margin-left:auto}
+.stats span,.hint{font-size:14px;color:var(--soft)}
+.stats span{color:var(--ink)}
+.tools{padding:16px 18px 0;display:grid;gap:12px}
+.search{display:flex;align-items:center;gap:10px;background:var(--fill);border-radius:16px;padding:0 14px}
+.search svg{width:20px;height:20px;flex:none}
+.search input{flex:1;border:0;background:none;height:50px;outline:0}
+.search:focus-within{outline:3px solid var(--hot);outline-offset:1px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding:3px 18px}
+.chips button{flex:none;background:var(--fill);font-size:15px;font-weight:500;border-radius:22px}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.seg{display:flex;background:var(--fill);border-radius:14px;padding:3px}
+.seg button{min-height:40px;font-size:15px;font-weight:600;border-radius:11px}
+.seg [aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgb(0 40 50/.22)}
+select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 10px;max-width:170px;font-size:15px}
+.note{margin:14px 18px 0;background:var(--butter);border-radius:16px;padding:10px 6px 10px 14px;font-size:14px;display:flex;align-items:center;gap:4px}
+.note button{font-weight:600;flex:none;text-decoration:underline}
+
+/* hylly */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 18px}
+.mug{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:0;background:var(--card);border:1.5px solid var(--line);border-radius:22px;overflow:hidden;width:100%}
+.stage{position:relative;height:132px;background:var(--fill);border-bottom:8px solid var(--shelf);display:flex;align-items:flex-end;justify-content:center}
+.stage svg{height:104px;width:auto}
+.stage img{width:100%;height:100%;object-fit:cover}
+.qty{position:absolute;top:8px;right:8px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;border-radius:12px;padding:1px 9px}
+.mug div:last-child{padding:10px 12px 12px}
+.mug b,.line b{display:block;line-height:1.25;font-weight:600}
+.mug small,.line small{display:block;font-size:14px;color:var(--soft)}
+.mug strong{font-size:15px;font-weight:600}
+.list{padding:8px 18px}
+.line{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 0;border-radius:0;border-bottom:1.5px solid var(--line)}
+.line strong{font-size:15px;font-weight:600;white-space:nowrap}
+.thumb{width:44px;height:44px;border-radius:12px;background:var(--fill);overflow:hidden;display:grid;place-items:center}
+.thumb img{width:100%;height:100%;object-fit:cover}.thumb svg{width:34px}
+.empty{text-align:center;padding:34px 28px;display:grid;gap:10px;justify-items:center}
+.empty svg{height:110px}
+
+/* painikkeet */
+.main,.alt{min-height:50px;font-weight:600;border-radius:16px;width:100%;display:flex;align-items:center;justify-content:center;gap:9px}
+.main{background:var(--hot);color:var(--onhot)}
+.alt{background:var(--fill)}
+.main svg,.alt svg{width:22px;height:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.main:is(a){color:var(--onhot);text-decoration:none}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}.check input{width:22px;height:22px;flex:none;accent-color:var(--hot)}
+.preview{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;max-height:260px;overflow-y:auto}
+.text{font-weight:600;text-decoration:underline}
+
+/* kauppatila */
+.pad{padding:16px 18px;display:grid;gap:14px}
+.verdict{border-radius:24px;padding:18px;display:grid;grid-template-columns:92px 1fr;gap:4px 14px;align-items:center}
+.verdict.have{background:var(--warn);color:var(--warnink)}
+.verdict.free{background:var(--ok);color:var(--okink)}
+.verdict .pic{grid-row:span 2;width:92px;height:92px;border-radius:18px;overflow:hidden;background:var(--card);display:grid;place-items:center}
+.pic img{width:100%;height:100%;object-fit:cover}.pic svg{width:70px}
+.verdict h2{font-size:23px}
+.verdict .two,.verdict>button{grid-column:1/-1;margin-top:10px}
+.verdict .alt{background:var(--card);color:var(--ink)}
+.tag{font-size:14px;font-weight:600;border-radius:12px;padding:5px 10px;white-space:nowrap}
+.tag.have{background:var(--warn);color:var(--warnink)}.tag.free{background:var(--ok);color:var(--okink)}
+
+#shopout .photo{height:118px}#shopout .photo svg{height:100px}
+
+/* alapalkki */
+nav{position:relative;display:grid;grid-template-columns:1fr 92px 1fr;align-items:center;background:var(--card);border-top:1.5px solid var(--line);padding:4px 8px max(6px,env(safe-area-inset-bottom))}
+nav button{display:grid;justify-items:center;gap:1px;font-size:14px;font-weight:600;color:var(--soft);padding:5px}
+nav svg{width:25px;height:25px}
+nav [aria-current=page]{color:var(--hot)}
+nav .plus{width:72px;height:72px;border-radius:50%;background:var(--hot);color:var(--onhot);place-content:center;justify-self:center;margin-top:-34px;border:5px solid var(--card);padding:0}
+.plus svg{width:34px;height:34px}
+
+/* sivut */
+.sheet{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:3}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
+.sheet header{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--top)}
+.sheet header h2{font-size:20px;flex:1}
+.body{flex:1;overflow-y:auto;padding:18px;display:grid;gap:14px;align-content:start}
+.photo{height:190px;border-radius:24px;background:var(--fill);border-bottom:9px solid var(--shelf);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.photo svg{height:150px}.photo img{width:100%;height:100%;object-fit:contain}
+label{display:grid;gap:5px;font-size:15px;font-weight:600}
+label input,label textarea{font-weight:400;font-size:16px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:11px 13px;width:100%}
+textarea{min-height:84px;resize:vertical}
+.box{background:var(--fill);border-radius:20px;padding:14px;display:grid;gap:4px}
+.box .line:last-child{border:0}
+.alert{background:var(--warn);color:var(--warnink);border-radius:18px;padding:12px 14px;font-weight:600}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 18px}
+dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.foot{padding:10px 18px 14px;border-top:1.5px solid var(--line);background:var(--card)}
+.toast{position:absolute;left:14px;right:14px;bottom:100px;z-index:5;background:var(--ink);color:var(--bg);border-radius:16px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.toast button{font-weight:600;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="app" id="app">
+    <main id="scroller">
+      <section id="v-collection">
+        <div class="top">
+          <div class="bar"><h1>MukiMuisti</h1><span style="display:flex"><button class="icon" id="b-mail" aria-label="Lähetä mukilista sähköpostilla"></button><button class="icon" id="b-settings" aria-label="Asetukset ja varmuuskopio"></button></span></div>
+          <div class="stats"><div><div class="big" id="s-count"></div><span>kokoelmassa</span></div><div><div class="big" id="s-value"></div><span id="s-label">arvioitu yhteisarvo</span></div></div>
+        </div>
+        <div class="note" id="samplenote"><span>Mukana on esimerkkimukeja, joilla voit kokeilla sovellusta.</span><button id="b-clear">Poista ne</button></div>
+        <div class="tools">
+          <div class="search"><span data-i="search"></span><input id="q" type="search" placeholder="Hae nimellä, värillä tai vuodella" aria-label="Hae kokoelmasta" autocomplete="off"></div>
+          <div class="chips" id="chips"></div>
+          <div class="row">
+            <div class="seg" id="seg"><button data-l="grid">Ruudukko</button><button data-l="list">Lista</button></div>
+            <select id="sort" aria-label="Järjestys"><option value="new">Uusin lisäys</option><option value="name">Nimi A–Ö</option><option value="value">Arvokkain ensin</option><option value="year">Vanhin ensin</option></select>
+          </div>
+        </div>
+        <div id="items"></div>
+      </section>
+      <section id="v-shop" hidden>
+        <div class="top"><h1 style="font-size:32px">Onko minulla tämä?</h1><p style="margin-top:6px">Tarkista muki ennen kuin ostat sen.</p></div>
+        <div class="pad">
+          <div class="search"><span data-i="search"></span><input id="sq" type="search" placeholder="Mukin nimi, väri tai vuosi" aria-label="Pikahaku" autocomplete="off"></div>
+          <button class="main" id="b-scan"><span data-i="cam"></span>Skannaa kuvalla</button>
+          <div class="two"><button class="alt" id="b-scangal">Valitse kuva</button><button class="alt" id="b-scandemo">Esimerkkikuva</button></div>
+          <div id="shopout" aria-live="polite" style="display:grid;gap:14px"></div>
+        </div>
+      </section>
+    </main>
+    <nav aria-label="Päävalikko">
+      <button id="n-collection"><span data-i="shelf"></span>Kokoelma</button>
+      <button class="plus" id="b-add" aria-label="Lisää uusi muki"><span data-i="plus"></span></button>
+      <button id="n-shop"><span data-i="bag"></span>Kauppatila</button>
+    </nav>
+  </div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" hidden>
+    <header><button class="icon" id="b-close" aria-label="Sulje"></button><h2 id="sh-title" tabindex="-1"></h2></header>
+    <div class="body" id="sh-body"></div><div class="foot" id="sh-foot"></div>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+<input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="f-gal" accept="image/*" hidden>
+<input type="file" id="f-json" accept="application/json,.json" hidden>
+
+<script>
+{
+/* ---------- Paikallinen mukitietokanta ----------
+   Vain faktatietoja. Hinnat: Muumimukit.comin hinta-arviot, jotka sivusto on merkinnyt vuodelle 2023.
+   color "" = väriä ei ole vahvistettu. tint ja motif ovat vain tämän sovelluksen omaa paikkamerkkiä varten. */
+const SRC = 'https://www.muumimukit.com/';
+const MUG_CATALOG_DB = [
+  {id:'rakkaus', name:'Rakkaus', character:'Muumipeikko ja Niiskuneiti', years:'1996–', color:'', tint:'', motif:'heart', min:5, max:15, slug:'rakkaus'},
+  {id:'pikku-myy-liukumaessa', name:'Pikku Myy liukumäessä', character:'Pikku Myy', years:'1999–2007, 2011', color:'tummanvihreä', tint:'#3f7a5c', motif:'snow', min:50, max:90, slug:'pikku-myy-liukumaessa'},
+  {id:'muumipeikko-jaalla', name:'Muumipeikko jäällä', character:'Muumipeikko', years:'1999–2012', color:'sininen', tint:'#5b93cf', motif:'snow', min:40, max:55, slug:'muumipeikko-jaalla'},
+  {id:'haisuli', name:'Haisuli', character:'Haisuli', years:'2001–2021', color:'harmaa', tint:'#a3a8ae', motif:'star', min:10, max:20, slug:'haisuli'},
+  {id:'nuuskamuikkunen-sininen', name:'Nuuskamuikkunen vaaleansininen', character:'Nuuskamuikkunen', years:'2002–2014', color:'vaaleansininen', tint:'#a9d3ea', motif:'leaf', min:20, max:35, slug:'nuuskamuikkunen'},
+  {id:'nipsu-ruskea', name:'Nipsu ruskea', character:'Nipsu', years:'2002–2008', color:'ruskea', tint:'#a0714f', motif:'star', min:60, max:200, slug:'nipsu'},
+  {id:'hemuli-2004', name:'Hemuli', character:'Hemuli', years:'2004–2013', color:'', tint:'', motif:'flower', min:50, max:75, slug:'hemuli'},
+  {id:'vilijonkka-2004', name:'Vilijonkka', character:'Vilijonkka', years:'2004–2013', color:'', tint:'', motif:'drop', min:50, max:75, slug:'vilijonkka'},
+  {id:'morko', name:'Mörkö', character:'Mörkö', years:'2005–', color:'tummansininen', tint:'#34508a', motif:'moon', min:5, max:15, slug:'morko'},
+  {id:'tuutikki-sininen', name:'Tuutikki sininen', character:'Tuutikki', years:'2006–2015', color:'sininen', tint:'#6fa9da', motif:'snow', min:20, max:35, slug:'tuutikki'},
+  {id:'mymmeli', name:'Mymmeli', character:'Mymmeli', years:'2008–', color:'lila', tint:'#c5a8de', motif:'flower', min:5, max:15, slug:'mymmeli'},
+  {id:'nipsu-turkoosi', name:'Nipsu turkoosi', character:'Nipsu', years:'2008–', color:'turkoosi', tint:'#45b0b0', motif:'star', min:5, max:15, slug:'nipsu-turkoosi'},
+  {id:'talvinuotio', name:'Talvinuotio', character:'Talvimuki', years:'2008', color:'', tint:'', motif:'snow', min:50, max:75, slug:'talvinuotio'},
+  {id:'hosuli', name:'Hosuli', character:'Hosuli', years:'2010–2019', color:'violetti', tint:'#9576bf', motif:'star', min:15, max:25, slug:'hosuli'},
+  {id:'muumipeikko-turkoosi', name:'Muumipeikko turkoosi', character:'Muumipeikko', years:'2013–2018', color:'turkoosi', tint:'#66c6c1', motif:'sun', min:15, max:25, slug:'muumipeikko'},
+  {id:'niiskuneiti-vaaleanpunainen', name:'Niiskuneiti vaaleanpunainen', character:'Niiskuneiti', years:'2013–2019', color:'vaaleanpunainen', tint:'#f3b9c8', motif:'heart', min:15, max:25, slug:'niiskuneiti-vaaleanpunainen'},
+  {id:'muumipappa-purjehtii', name:'Muumipappa purjehtii', character:'Muumipappa', years:'2014–2022', color:'tummansininen', tint:'#2f4a7c', motif:'sail', min:10, max:20, slug:'muumipappa-purjehtii'},
+  {id:'nuuskamuikkunen-vihrea', name:'Nuuskamuikkunen vihreä', character:'Nuuskamuikkunen', years:'2015–', color:'vihreä', tint:'#a5cf8b', motif:'leaf', min:5, max:15, slug:'nuuskamuikkunen-vihrea'},
+  {id:'pikku-myy-punainen', name:'Pikku Myy punainen', character:'Pikku Myy', years:'2015–2021', color:'punainen', tint:'#dc5048', motif:'flower', min:10, max:20, slug:'pikku-myy-punainen'},
+  {id:'tuutikki-violetti', name:'Tuutikki violetti', character:'Tuutikki', years:'2016–', color:'violetti', tint:'#8467b0', motif:'snow', min:5, max:15, slug:'tuutikki-violetti'},
+  {id:'lumihevonen', name:'Lumihevonen', character:'Talvimuki', years:'2016', color:'', tint:'', motif:'snow', min:20, max:40, slug:'lumihevonen'},
+  {id:'niiskuneiti-lila', name:'Niiskuneiti lila', character:'Niiskuneiti', years:'2020–', color:'lila', tint:'#b698d8', motif:'heart', min:5, max:15, slug:'niiskuneiti-lila'},
+  {id:'pikku-myy-niitylla', name:'Pikku Myy niityllä', character:'Pikku Myy', years:'2022–', color:'', tint:'', motif:'flower', min:15, max:25, slug:'pikku-myy-niitylla'}
+].map(m => ({...m, priceYear:2023, url:SRC + m.slug + '/'}));
+const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turkoosi','nipsu-ruskea','niiskuneiti-lila','muumipappa-purjehtii'];
+
+/* ---------- Kuvantunnistus: tekoälyn paikka ----------
+   Tuotannossa tämä funktio lähettää kuvan valitulle tekoälylle (esim. Gemini AI tai muu
+   kuvantunnistuspalvelu) oman palvelimen kautta ja palauttaa 2–3 mukin nimeä. API-avainta ei saa
+   laittaa tähän tiedostoon. Prototyyppi simuloi vastauksen vertaamalla kuvan värejä luetteloon. */
+async function recognizeMug(photo){
+  const img = await loadImage(photo), n = 36, c = document.createElement('canvas');
+  c.width = c.height = n;
+  const x = c.getContext('2d'), s = Math.min(img.width, img.height) * .7;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
+  x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n);
+  const d = x.getImageData(0, 0, n, n).data, px = [];
+  for (let i = 0; i < d.length; i += 4) px.push(lab(d[i], d[i+1], d[i+2]));
+  const scored = MUG_CATALOG_DB.filter(m => m.tint).map(m => {
+    const t = lab(...[1,3,5].map(i => parseInt(m.tint.slice(i, i+2), 16)));
+    return {name:m.name, s:px.reduce((a, p) => a + (.15 + Math.hypot(p[1], p[2]) / 60) * Math.exp(-((p[0]-t[0])**2 * .5 + (p[1]-t[1])**2 + (p[2]-t[2])**2) / 300), 0)};
+  }).sort((a, b) => b.s - a.s);
+  await new Promise(r => setTimeout(r, 900));
+  return scored.slice(0, 3).map(r => r.name);
+}
+/* Vaihe 2: nimi tekoälyltä, tarkat tiedot paikallisesta tietokannasta */
+const lookup = name => MUG_CATALOG_DB.find(m => norm(m.name) === norm(name));
+const identify = async photo => (await recognizeMug(photo)).map(lookup).filter(Boolean);
+function lab(r, g, b){
+  const f = v => (v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92, h = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  r = f(r); g = f(g); b = f(b);
+  const X = h((.4124*r + .3576*g + .1805*b) / .95047), Y = h(.2126*r + .7152*g + .0722*b), Z = h((.0193*r + .1192*g + .9505*b) / 1.08883);
+  return [116*Y - 16, 500*(X - Y), 200*(Y - Z)];
+}
+
+/* ---------- Apurit ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const safeUrl = u => /^https?:\/\/\S+$/i.test(u || '') ? u : '';
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+const nf = n => Number(n).toLocaleString('fi-FI', {maximumFractionDigits:2});
+const hasPrice = m => m.min != null || m.max != null;
+const price = m => hasPrice(m) ? range(m.min ?? m.max, m.max ?? m.min) : 'Ei hintaa';
+const range = (a, b) => (a === b ? nf(a) : nf(a) + '–' + nf(b)) + ' €';
+const uid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const spans = y => [...String(y || '').matchAll(/(\d{4})\s*([–—-]\s*(\d{4})?)?/g)].map(m => [+m[1], m[3] ? +m[3] : m[2] ? 9999 : +m[1]]);
+const inProduction = m => spans(m.years).some(s => s[1] === 9999);
+function matches(m, q){
+  return norm(q).split(' ').every(w => /^(19|20)\d\d$/.test(w)
+    ? spans(m.years).some(([a, b]) => w >= a && w <= b)
+    : norm([m.name, m.color, m.character].join(' ')).includes(w));
+}
+const I = {
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>', plus:'<path d="M12 4.5v15M4.5 12h15"/>',
+  cam:'<path d="M3.5 8h4l1.6-2.5h5.8L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  shelf:'<path d="M3 11h18M3 20.500h18M6 5h6v6H6zM12 6.500h2v3h-2M13 14.500h5v6h-5z"/>', bag:'<path d="M5 8h14l1 12.500H4zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
+  mail:'<path d="M3.500 6h17v12.500h-17zM4 6.500l8 6.500 8-6.500"/>',
+  gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>'
+};
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const MOTIF = {
+  heart:'<path d="M50 74C20 54 32 36 42 38c5 1 8 7 8 7s3-6 8-7c10-2 22 16-8 36z"/>',
+  snow:'<path d="M50 36v36M34 45l32 18M66 45 34 63" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+  star:'<path d="m50 34 6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z"/>',
+  leaf:'<path d="M34 70c-4-24 12-34 34-34 0 24-12 36-34 34z"/>',
+  flower:'<circle cx="50" cy="42" r="8"/><circle cx="62" cy="51" r="8"/><circle cx="57" cy="65" r="8"/><circle cx="43" cy="65" r="8"/><circle cx="38" cy="51" r="8"/>',
+  drop:'<path d="M50 34c12 16 15 21 15 26a15 15 0 0 1-30 0c0-5 3-10 15-26z"/>',
+  moon:'<path d="M58 36a20 20 0 1 0 12 28 17 17 0 0 1-12-28z"/>',
+  sun:'<circle cx="50" cy="54" r="15"/>',
+  sail:'<path d="M48 34v28H30zM53 40v22h15zM30 67h40l-7 8H37z"/>'
+};
+const mugSVG = m => {
+  const t = /^#[0-9a-f]{6}$/i.test(m.tint) ? m.tint : '#dccfc4';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 100" aria-hidden="true"><path d="M80 32h9a17 17 0 0 1 0 38h-9" fill="none" stroke="${t}" stroke-width="9"/><path d="M80 32h9a17 17 0 0 1 0 38h-9" fill="none" stroke="#000" stroke-opacity=".13" stroke-width="9"/><path d="M16 14h68v68a18 18 0 0 1-18 18H34a18 18 0 0 1-18-18z" fill="${t}"/><path d="M70 14h14v68a18 18 0 0 1-18 18h-9c8-2 13-9 13-18z" fill="#000" opacity=".12"/><ellipse cx="50" cy="14" rx="34" ry="7" fill="#fff"/><ellipse cx="50" cy="15" rx="29" ry="4.500" fill="#000" opacity=".16"/><g fill="#fff" fill-opacity=".85" transform="translate(-4 2)">${MOTIF[m.motif] || MOTIF.sun}</g></svg>`;
+};
+const pic = m => m.photo ? `<img src="${esc(m.photo)}" alt="Oma kuva: ${esc(m.name)}">` : mugSVG(m);
+const COLORS = {punainen:'#dc5048', sininen:'#5b93cf', vaaleansininen:'#a9d3ea', tummansininen:'#34508a', vihrea:'#a5cf8b', tummanvihrea:'#3f7a5c', turkoosi:'#5dc1bd', lila:'#b698d8', violetti:'#8467b0', roosa:'#efb3c0', vaaleanpunainen:'#f3b9c8', pinkki:'#e57fa3', keltainen:'#f2cf5b', oranssi:'#eb9550', aprikoosi:'#f3b78d', ruskea:'#a0714f', harmaa:'#a3a8ae', valkoinen:'#eef0ef', musta:'#3a3d42', beige:'#dccfb4'};
+const tintOf = color => norm(color).split(' ').map(w => COLORS[w]).find(Boolean) || '';
+
+/* ---------- Tallennus ---------- */
+const KEY = 'mukimuisti.v1';
+let canStore = true;
+let db = {mugs:null, layout:'grid', sort:'new'};
+const photoOk = p => /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(p || '') ? p : '';
+const num = v => { const s = String(v ?? '').replace(/\s/g, '').replace(',', '.'); return s === '' || !isFinite(s) || +s < 0 ? null : +s; };
+const clean = m => ({id:String(m.id || uid()), catalogId:MUG_CATALOG_DB.some(c => c.id === m.catalogId) ? m.catalogId : '', name:String(m.name).slice(0, 120), character:String(m.character || ''), years:String(m.years || ''), color:String(m.color || ''), tint:String(m.tint || ''), motif:String(m.motif || ''), min:num(m.min), max:num(m.max), priceYear:num(m.priceYear), photo:photoOk(m.photo), notes:String(m.notes || ''), url:safeUrl(m.url), qty:Math.max(1, Math.round(num(m.qty) || 1)), added:+m.added || Date.now(), sample:!!m.sample});
+const fromCatalog = c => clean({...c, id:uid(), catalogId:c.id});
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.mugs)) db = {...db, ...s, mugs:s.mugs.filter(m => m && m.name).map(clean)}; } catch (e) {}
+if (!db.mugs) db.mugs = SAMPLES.map((id, i) => ({...fromCatalog(MUG_CATALOG_DB.find(c => c.id === id)), sample:true, added:Date.now() - i}));
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(db)); canStore = true; return true; }
+  catch (e) { canStore = false; return false; }
+}
+/* Muutos perutaan, jos se ei mahdu muistiin: käyttäjä ei saa luulla mukin tallentuneen. */
+function commit(mugs){
+  const old = db.mugs; db.mugs = mugs;
+  if (save()) { render(); return true; }
+  db.mugs = old; render();
+  toast('Tallennus ei onnistunut. Selaimen muisti voi olla täynnä.');
+  return false;
+}
+const ownedBy = c => db.mugs.find(m => m.catalogId ? m.catalogId === c.id : norm(m.name) === norm(c.name));
+
+/* ---------- Kuvat ---------- */
+const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function shrink(src, max = 640){
+  const i = await loadImage(src), k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(i.width * k)); c.height = Math.max(1, Math.round(i.height * k));
+  const x = c.getContext('2d'); x.fillStyle = '#eef6f5'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .72);
+}
+let onPhoto = null;
+const pick = (input, cb) => { onPhoto = cb; $(input).value = ''; $(input).click(); };
+for (const id of ['f-cam', 'f-gal']) $(id).addEventListener('change', async e => {
+  const f = e.target.files[0], cb = onPhoto; if (!f || !cb) return;
+  const u = URL.createObjectURL(f);
+  try { cb(await shrink(u)); } catch (err) { toast('Kuvaa ei voitu avata. Kokeile JPG- tai PNG-kuvaa.'); }
+  URL.revokeObjectURL(u);
+});
+/* Esimerkkikuva piirretään itse, joten työnkulkua voi kokeilla ilman mukia */
+async function demoPhoto(){
+  const l = MUG_CATALOG_DB.filter(m => m.tint), m = l[Math.floor(Math.random() * l.length)];
+  const svg = mugSVG(m).replace('viewBox="0 0 118 100"', 'viewBox="-20 -18 158 134" width="632" height="536"');
+  return shrink('data:image/svg+xml,' + encodeURIComponent(svg));
+}
+
+/* ---------- Näkymät ---------- */
+let view = 'collection', filter = 'all', scan = null, chosen = null;
+const FILTERS = {all:['Kaikki', () => true], prod:['Tuotannossa', inProduction], old:['Poistuneet', m => spans(m.years).length > 0 && !inProduction(m)], photo:['Oma kuva', m => !!m.photo], multi:['Tuplat', m => m.qty > 1]};
+const SORT = {new:(a, b) => b.added - a.added, name:(a, b) => a.name.localeCompare(b.name, 'fi'), value:(a, b) => (b.max ?? b.min ?? -1) - (a.max ?? a.min ?? -1), year:(a, b) => (spans(a.years)[0]?.[0] ?? 9999) - (spans(b.years)[0]?.[0] ?? 9999)};
+
+function render(){
+  const all = db.mugs, n = all.reduce((s, m) => s + m.qty, 0), priced = all.filter(hasPrice), miss = all.length - priced.length;
+  $('s-count').textContent = n + (n === 1 ? ' muki' : ' mukia');
+  $('s-value').textContent = range(Math.round(priced.reduce((s, m) => s + (m.min ?? m.max) * m.qty, 0)), Math.round(priced.reduce((s, m) => s + (m.max ?? m.min) * m.qty, 0)));
+  $('s-label').textContent = miss ? `arvio, ${miss} ilman hintaa` : 'arvioitu yhteisarvo';
+  $('samplenote').hidden = !all.some(m => m.sample);
+  $('chips').innerHTML = Object.entries(FILTERS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === filter}">${f[0]}</button>`).join('');
+  for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.l === db.layout);
+  $('sort').value = db.sort;
+  const list = all.filter(FILTERS[filter][1]).filter(m => matches(m, $('q').value)).sort(SORT[db.sort] || SORT.new);
+  $('items').className = !list.length ? '' : db.layout === 'grid' ? 'grid' : 'list';
+  $('items').innerHTML = !all.length
+    ? `<div class="empty">${mugSVG({tint:'#efb3c0', motif:'heart'})}<h2>Hylly on vielä tyhjä</h2><p>Lisää ensimmäinen mukisi kuvalla tai hae se luettelosta.</p><button class="main" data-add>Lisää muki</button></div>`
+    : !list.length ? `<div class="empty"><h2>Ei osumia</h2><p>Kokeile toista hakusanaa tai suodatinta.</p><button class="alt" data-reset>Näytä kaikki mukit</button></div>`
+    : list.map(db.layout === 'grid' ? card : m => line(m, `<strong>${price(m)}</strong>`)).join('');
+  for (const v of ['collection', 'shop']) { $('v-' + v).hidden = v !== view; view === v ? $('n-' + v).setAttribute('aria-current', 'page') : $('n-' + v).removeAttribute('aria-current'); }
+  renderShop();
+}
+const card = m => `<button class="mug" data-open="${esc(m.id)}"><div class="stage">${pic(m)}${m.qty > 1 ? `<span class="qty">${m.qty} kpl</span>` : ''}</div><div><b>${esc(m.name)}</b><small>${esc(m.years) || 'Vuosi puuttuu'}</small><strong>${price(m)}</strong></div></button>`;
+const line = (m, end, attr = `data-open="${esc(m.id)}"`) => `<button class="line" ${attr}><span class="thumb">${pic(m)}</span><span><b>${esc(m.name)}${m.qty > 1 ? ` (${m.qty} kpl)` : ''}</b><small>${esc([m.years, m.color].filter(Boolean).join(', ')) || 'Ei lisätietoja'}</small></span>${end}</button>`;
+const tag = own => own ? '<span class="tag have">Löytyy jo</span>' : '<span class="tag free">Ei ole</span>';
+
+function verdict(c){
+  const own = c.owned || ownedBy(c);
+  return own
+    ? `<div class="verdict have" role="alert"><span class="pic">${pic(own)}</span><h2>Löytyy jo kokoelmastasi!</h2><p>${esc(own.name)}, ${own.qty} kpl${own.sample ? ' (esimerkkimuki)' : ''}</p><button class="alt" data-open="${esc(own.id)}">Katso omaa mukiasi</button></div>`
+    : `<div class="verdict free"><span class="pic">${pic(c)}</span><h2>Ei ole kokoelmassasi</h2><p>${esc(c.name)}, ${price(c)}</p><button class="main" data-addcat="${esc(c.id)}">Lisää kokoelmaan</button></div>`;
+}
+function renderShop(){
+  const out = $('shopout'), q = $('sq').value.trim();
+  if (chosen) { out.innerHTML = verdict(chosen) + `<button class="text" data-back>${scan ? 'Takaisin ehdotuksiin' : 'Takaisin hakuun'}</button>`; return; }
+  if (scan) {
+    out.innerHTML = scan.busy ? `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><p>Tunnistetaan mukia…</p>`
+      : `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><h2 style="font-size:20px">Mikä näistä se on?</h2><div>${scan.hits.map(c => line(c, tag(ownedBy(c)), `data-choose="${esc(c.id)}"`)).join('')}</div><p class="hint">Tunnistus on simuloitu ja vertaa vain kuvan värejä. Varmista muki itse.</p><button class="text" data-endscan>Ei mikään näistä, haen nimellä</button>`;
+    return;
+  }
+  if (!q) { out.innerHTML = `<p class="hint">Haku käy läpi oman kokoelmasi ja sovelluksen ${MUG_CATALOG_DB.length} mukin luettelon.</p>`; return; }
+  const mine = db.mugs.filter(m => matches(m, q)), rest = MUG_CATALOG_DB.filter(c => !ownedBy(c) && matches(c, q));
+  if (!mine.length && !rest.length) { out.innerHTML = `<div class="box"><h2 style="font-size:20px">Kokoelmastasi ei löytynyt osumaa</h2><p>Mukia ”${esc(q)}” ei ole myöskään luettelossa. Tarkista kirjoitusasu tai kokeile hahmon nimeä.</p></div><button class="alt" data-addname>Lisää se uutena mukina</button>`; return; }
+  out.innerHTML = mine.length + rest.length === 1 ? verdict(mine[0] ? {...mine[0], owned:mine[0]} : rest[0])
+    : (mine.length ? `<div class="alert" role="alert">${mine.length === 1 ? 'Kokoelmastasi löytyy jo 1 osuma' : `Kokoelmastasi löytyy jo ${mine.length} osumaa`}</div>` : '')
+      + `<div>${mine.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}${rest.map(c => line(c, tag(false), `data-choose="${esc(c.id)}"`)).join('')}</div>`;
+}
+async function startScan(photo){
+  const s = scan = {photo, busy:true, hits:[]}; chosen = null; $('sq').value = ''; renderShop();
+  try { s.hits = await identify(photo); s.busy = false; if (scan === s) { renderShop(); $('shopout').scrollIntoView({block:'start'}); } }
+  catch (e) { if (scan === s) { scan = null; renderShop(); toast('Tunnistus ei onnistunut. Kokeile hakua.'); } }
+}
+
+/* ---------- Sivut: tiedot, lomake, asetukset ---------- */
+let sheet = null, draft = null, opener = null;
+function openSheet(kind, title, body, foot = ''){
+  if (!sheet) opener = document.activeElement;
+  sheet = kind; $('sh-title').textContent = title; $('sh-body').innerHTML = body; $('sh-foot').innerHTML = foot; $('sh-foot').hidden = !foot;
+  $('sheet').hidden = false; $('app').inert = true; $('sh-body').scrollTop = 0; $('sh-title').focus({preventScroll:true});
+}
+function closeSheet(){ sheet = draft = null; $('sheet').hidden = true; $('app').inert = false; if (opener?.isConnected) opener.focus({preventScroll:true}); }
+function openMug(id){
+  const m = db.mugs.find(x => x.id === id); if (!m) return;
+  const url = safeUrl(m.url), rows = [['Hahmo', m.character], ['Julkaisuvuodet', m.years], ['Väri', cap(m.color)], ['Hinta-arvio', price(m) + (hasPrice(m) && m.priceYear ? ` (vuoden ${m.priceYear} arvio)` : '')], ['Määrä', m.qty + ' kpl'], ['Muistiinpanot', m.notes]].filter(r => r[1]);
+  openSheet('mug', m.name, `<div class="photo">${pic(m)}</div><dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+    <div class="box"><b>Tarkista ajantasainen hinta</b>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(url).hostname.replace('www.', ''))}</a>` : ''}<a href="https://www.mukify.com" target="_blank" rel="noopener noreferrer">mukify.com</a></div>`,
+    `<div class="two"><button class="alt" data-del="${esc(m.id)}">Poista</button><button class="main" data-edit="${esc(m.id)}">Muokkaa</button></div>`);
+}
+const field = (id, label, v, extra = '') => `<label for="${id}">${label}<input id="${id}" value="${esc(v)}" autocomplete="off" ${extra}></label>`;
+function openForm(m, editId = ''){
+  draft = {editId, base:m, photo:m.photo || '', hits:null, busy:false};
+  openSheet('form', editId ? 'Muokkaa mukia' : 'Lisää muki', `
+    <div class="photo" id="d-photo"></div>
+    <div class="two"><button class="alt" data-cam>${icon('cam')}Ota kuva</button><button class="alt" data-gal>Valitse kuva</button></div>
+    <button class="main" data-identify id="d-id">Tunnista kuvasta (AI + tietokanta)</button>
+    <div id="d-hits" aria-live="polite"></div>
+    ${field('d-name', 'Mukin nimi', m.name, 'placeholder="Kirjoita nimi tai hae luettelosta"')}
+    <div id="d-sugg"></div><div id="d-dup" aria-live="polite"></div>
+    <div class="two">${field('d-years', 'Julkaisuvuodet', m.years, 'placeholder="2015–2021"')}${field('d-color', 'Väri', m.color)}</div>
+    ${field('d-char', 'Hahmo', m.character)}
+    <div class="two">${field('d-min', 'Hinta vähintään €', m.min == null ? '' : nf(m.min), 'inputmode="decimal"')}${field('d-max', 'Hinta enintään €', m.max == null ? '' : nf(m.max), 'inputmode="decimal"')}</div>
+    ${field('d-qty', 'Määrä, kpl', m.qty || 1, 'type="number" min="1" inputmode="numeric"')}
+    <label for="d-notes">Muistiinpanot<textarea id="d-notes" placeholder="Kunto, ostopaikka, pohjaleima">${esc(m.notes)}</textarea></label>
+    ${field('d-url', 'Linkki hinta-arvioon', m.url, 'type="url" placeholder="https://"')}`,
+    `<button class="main" data-save>${editId ? 'Tallenna muutokset' : 'Tallenna kokoelmaan'}</button>`);
+  drawDraft();
+}
+function drawDraft(){
+  const d = draft, color = $('d-color').value;
+  $('d-photo').innerHTML = pic({...d.base, name:$('d-name').value, photo:d.photo, tint:norm(color) === norm(d.base.color) && d.base.tint || tintOf(color)});
+  $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Tunnistetaan…' : 'Tunnista kuvasta (AI + tietokanta)';
+  $('d-hits').innerHTML = d.hits ? `<div class="box"><b>Valitse oikea muki</b>${d.hits.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}<p class="hint">Tunnistus on simuloitu ja vertaa vain kuvan värejä. Oikeassa versiossa nimen tunnistaa tekoäly, esim. Gemini AI tai muu kuvantunnistuspalvelu.</p></div>`
+    : d.photo || d.busy ? '' : '<p class="hint">Ota ensin kuva tai <button class="text" data-demo style="padding:0;color:var(--hot)">kokeile esimerkkikuvalla</button></p>';
+  const dup = duplicate();
+  $('d-dup').innerHTML = dup ? `<p class="alert">Löytyy jo kokoelmastasi! Sinulla on ${dup.qty} kpl.</p>` : '';
+}
+/* Luettelosta valittu tunniste pätee vain niin kauan kuin nimi on sama */
+const draftCatalogId = () => { const n = norm($('d-name').value), c = MUG_CATALOG_DB.find(x => x.id === draft.base.catalogId); return c && (norm(c.name) === n || norm(draft.base.name) === n) ? c.id : lookup(n)?.id || ''; };
+const duplicate = () => { const n = norm($('d-name').value), id = draftCatalogId(); return n && db.mugs.find(m => m.id !== draft.editId && (id && m.catalogId === id || norm(m.name) === n)); };
+function suggest(){
+  const q = $('d-name').value, hit = q.trim().length > 1 && !lookup(q) ? MUG_CATALOG_DB.filter(c => matches(c, q)).slice(0, 4) : [];
+  $('d-sugg').innerHTML = hit.length ? `<div class="box"><b>Täytä tiedot luettelosta</b>${hit.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}</div>` : '';
+}
+function fill(c){
+  draft.base = {...draft.base, ...c, id:draft.base.id, catalogId:c.id};
+  const v = {name:c.name, years:c.years, color:c.color, char:c.character, min:nf(c.min), max:nf(c.max), url:c.url};
+  for (const k in v) $('d-' + k).value = v[k];
+  draft.hits = null; $('d-sugg').innerHTML = ''; drawDraft();
+  $('d-name').scrollIntoView({block:'center'});
+}
+async function identifyDraft(){
+  const d = draft; if (!d.photo) { toast('Ota tai valitse ensin kuva.'); return; }
+  d.busy = true; drawDraft();
+  try { d.hits = await identify(d.photo); } catch (e) { toast('Tunnistus ei onnistunut. Täytä tiedot itse.'); }
+  d.busy = false; if (draft === d) drawDraft();
+}
+function saveDraft(){
+  const g = k => $('d-' + k).value.trim(), b = draft.base, name = g('name');
+  const stop = (id, msg) => { toast(msg); $(id).focus(); };
+  if (!name) return stop('d-name', 'Anna mukille nimi.');
+  let min = num(g('min')), max = num(g('max'));
+  if (g('min') && min == null) return stop('d-min', 'Tarkista vähimmäishinta.');
+  if (g('max') && max == null) return stop('d-max', 'Tarkista enimmäishinta.');
+  if (g('url') && !safeUrl(g('url'))) return stop('d-url', 'Linkin pitää alkaa https://');
+  if (min != null && max != null && min > max) [min, max] = [max, min];
+  const same = min === (b.min ?? null) && max === (b.max ?? null), dup = duplicate(), qty = Math.max(1, Math.round(num(g('qty')) || 1));
+  const color = g('color');
+  const m = clean({...b, id:draft.editId || uid(), catalogId:draftCatalogId(), name, years:g('years'), color, character:g('char'), tint:norm(color) === norm(b.color) && b.tint || tintOf(color), min, max, priceYear:same ? b.priceYear : new Date().getFullYear(), photo:draft.photo, notes:g('notes'), url:g('url'), qty, sample:false, added:draft.editId ? b.added : Date.now()});
+  let next, msg;
+  if (draft.editId) { next = db.mugs.map(x => x.id === m.id ? m : x); msg = 'Muutokset tallennettu'; }
+  else if (dup) { next = db.mugs.map(x => x.id === dup.id ? {...x, qty:x.qty + qty, photo:x.photo || m.photo, notes:[x.notes, m.notes].filter(Boolean).join('\n'), sample:false} : x); msg = `Lisätty tuplana: nyt ${dup.qty + qty} kpl`; }
+  else { next = [m, ...db.mugs]; msg = 'Muki lisätty kokoelmaan'; }
+  if (commit(next)) { closeSheet(); chosen = null; renderShop(); toast(msg); }
+}
+function remove(id){
+  const old = db.mugs, m = old.find(x => x.id === id);
+  if (m && commit(old.filter(x => x.id !== id))) { closeSheet(); chosen = null; renderShop(); toast(`${m.name} poistettu`, () => commit([m, ...db.mugs])); }
+}
+function openSettings(){
+  let used = 0; try { used = (localStorage.getItem(KEY) || '').length; } catch (e) {}
+  openSheet('settings', 'Asetukset ja varmuuskopio', `
+    <div class="box"><b>Kokoelma on vain tässä selaimessa</b><p>Jos tyhjennät selaimen tiedot tai vaihdat puhelinta, kokoelma katoaa. Ota varmuuskopio silloin tällöin.</p><p class="hint">Tallennettua dataa noin ${nf(Math.round(used / 1024))} kt. Selaimissa raja on yleensä noin 5 000 kt.</p></div>
+    <button class="alt" data-mail>Lähetä mukilista sähköpostilla</button>
+    <button class="main" data-export>Tallenna varmuuskopio</button><button class="alt" data-import>Palauta varmuuskopiosta</button>
+    <div class="box"><b>Hinnoista</b><p>Luettelon hintahaarukat ovat Muumimukit.comin arvioita vuodelta 2023. Ne ovat suuntaa-antavia. Tarkista nykyinen hinta mukin linkistä.</p></div>
+    <div class="box"><b>Tietoa sovelluksesta</b><p>MukiMuisti on epävirallinen keräilijän apuväline. Se ei ole yhteydessä Moomin Charactersiin eikä Arabiaan. Mukien kuvat ovat omia kuviasi tai sovelluksen omia piirroksia.</p></div>`);
+}
+/* ---------- Mukilista sähköpostilla ----------
+   Lista avautuu käyttäjän omaan sähköpostisovellukseen, joten se ei kulje minkään palvelimen kautta.
+   Oletusosoite tallentuu vain tähän selaimeen. */
+const myMugs = () => db.mugs.filter(m => !m.sample).sort(SORT.name);
+const validMail = a => { const l = a.split(/[,;]/).map(x => x.trim()).filter(Boolean); return l.length && l.every(x => /^[^\s@<>"?&]+@[^\s@<>"?&]+\.[^\s@<>"?&]+$/.test(x)) ? l : null; };
+function listText(){
+  const l = myMugs(), p = l.filter(hasPrice), sum = f => Math.round(p.reduce((s, m) => s + f(m) * m.qty, 0));
+  return [`Mukikokoelmani ${new Date().toLocaleDateString('fi-FI')}`, `Mukeja yhteensä ${l.reduce((s, m) => s + m.qty, 0)} kpl`,
+    `Arvioitu yhteisarvo ${range(sum(m => m.min ?? m.max), sum(m => m.max ?? m.min))}${p.length < l.length ? ` (${l.length - p.length} ilman hintaa)` : ''}`, '',
+    ...l.flatMap((m, i) => [`${i + 1}. ${m.name}, ${m.qty} kpl`, ...[['Hahmo', m.character], ['Vuodet', m.years], ['Väri', m.color], ['Hinta-arvio', hasPrice(m) ? price(m) + (m.priceYear ? ` (${m.priceYear})` : '') : ''], ['Muistiinpanot', m.notes.replace(/\s*\n\s*/g, '; ')], ['Linkki', m.url]].filter(r => r[1]).map(r => `   ${r[0]}: ${r[1]}`), '']),
+    'Lähetetty MukiMuistista'].join('\n');
+}
+/* Sähköpostisovellukset katkaisevat liian pitkän linkin, tietokoneella jo noin 2 000 merkin kohdalla */
+function mailLink(to){
+  const enc = t => encodeURIComponent(t.replace(/\n/g, '\r\n')), url = b => `mailto:${to.map(encodeURIComponent).join(',').replace(/%40/g, '@')}?subject=${enc('Mukikokoelmani')}&body=${enc(b)}`;
+  const full = url(listText()), long = full.length > (matchMedia('(pointer:coarse)').matches ? 12000 : 1900);
+  return {long, href:long ? url('Liitä kopioitu mukilista tähän.\n') : full};
+}
+function openMail(){
+  const l = myMugs(), demo = db.mugs.length - l.length;
+  if (!l.length) return openSheet('mail', 'Lähetä mukilista', `<div class="box"><b>Kokoelmassa ei ole vielä omia mukejasi</b><p>Lisää ensin muki. Esimerkkimukeja ei lähetetä.</p></div><button class="main" data-add>Lisää muki</button>`);
+  openSheet('mail', 'Lähetä mukilista', `
+    ${field('e-to', 'Vastaanottaja', db.email || '', 'type="email" multiple inputmode="email" autocapitalize="off" placeholder="oma@osoite.fi"').replace('autocomplete="off"', 'autocomplete="email"')}
+    <label class="check"><input type="checkbox" id="e-keep" ${db.email ? '' : 'checked'}>Käytä tätä osoitetta oletuksena</label>
+    <p class="hint" id="e-long"></p>
+    <div class="box"><b>Viestin sisältö</b><div class="preview" tabindex="0">${esc(listText())}</div></div>
+    <p class="hint">Kuvat eivät tule mukaan.${demo ? ' Esimerkkimukit jätetään pois.' : ''} Oletusosoite tallentuu vain tähän selaimeen.</p>
+    <button class="alt" data-copylist>Kopioi lista</button>`,
+    `<a class="main" id="e-send" href="#">Avaa sähköpostissa</a>`);
+  const upd = () => { const k = mailLink(validMail($('e-to').value) || []); $('e-send').href = k.href; $('e-long').textContent = k.long ? 'Lista on liian pitkä suoraan viestiin. Se kopioidaan puolestasi, ja liität sen viestiin.' : ''; $('e-long').hidden = !k.long; };
+  upd(); $('e-to').oninput = upd;
+  $('e-send').onclick = e => {
+    const to = validMail($('e-to').value);
+    if (!to) { e.preventDefault(); toast('Tarkista sähköpostiosoite.'); $('e-to').focus(); return; }
+    if ($('e-keep').checked) { db.email = to.join(', '); save(); }
+    if (mailLink(to).long) navigator.clipboard.writeText(listText()).then(() => toast('Lista kopioitu. Liitä se viestiin ja lähetä.'), () => toast('Kopiointi ei onnistunut. Käytä Kopioi lista -painiketta.'));
+    else toast('Viimeistele lähetys sähköpostissasi.');
+  };
+}
+async function exportData(){
+  const data = JSON.stringify({app:'MukiMuisti', version:1, mugs:db.mugs}, null, 1), d = new Date();
+  const filename = `mukimuisti-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  if (window.claude?.use) {
+    try { const dl = await claude.use('downloads'); if (!dl) return toast('Lataus ei ole käytettävissä tässä näkymässä.'); await dl.save({filename, data}); toast('Varmuuskopio tallennettu'); } catch (e) { toast('Varmuuskopiota ei tallennettu.'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type:'application/json'})); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Varmuuskopio ladattu');
+}
+$('f-json').addEventListener('change', async e => {
+  try {
+    const j = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(j.mugs)) throw 0;
+    const seen = new Set(), add = j.mugs.filter(m => m && m.name).map(clean).filter(m => !seen.has(m.id) && seen.add(m.id)), old = db.mugs;
+    if (commit([...add, ...old.filter(m => !m.sample && !seen.has(m.id))])) { closeSheet(); toast(`Palautettu ${add.length} mukin tiedot`, () => commit(old)); }
+  } catch (err) { toast('Tiedosto ei ole MukiMuistin varmuuskopio.'); }
+});
+let tt; function toast(msg, undo){
+  clearTimeout(tt); const t = $('toast'); t.textContent = msg; t.hidden = false;
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Kumoa'; b.onclick = () => { t.hidden = true; undo(); }; t.append(b); }
+  tt = setTimeout(() => t.hidden = true, undo ? 7000 : 3500);
+}
+
+/* ---------- Tapahtumat ---------- */
+for (const s of document.querySelectorAll('[data-i]')) s.innerHTML = icon(s.dataset.i);
+$('b-settings').innerHTML = icon('gear'); $('b-mail').innerHTML = icon('mail'); $('b-mail').onclick = openMail; $('b-close').innerHTML = icon('close');
+const go = v => { view = v; chosen = null; if (v === 'shop') scan = null; $('scroller').scrollTop = 0; render(); };
+$('n-collection').onclick = () => go('collection'); $('n-shop').onclick = () => go('shop');
+$('b-add').onclick = () => openForm({}); $('b-settings').onclick = openSettings; $('b-close').onclick = closeSheet;
+$('b-clear').onclick = () => { const old = db.mugs; if (commit(old.filter(m => !m.sample))) toast('Esimerkit poistettu', () => commit([...db.mugs, ...old.filter(m => m.sample)])); };
+$('q').oninput = render; $('sq').oninput = () => { scan = chosen = null; renderShop(); };
+$('sort').onchange = e => { db.sort = e.target.value; save(); render(); };
+$('b-scan').onclick = () => pick('f-cam', startScan); $('b-scangal').onclick = () => pick('f-gal', startScan);
+$('b-scandemo').onclick = async () => startScan(await demoPhoto());
+const setPhoto = d => p => { if (draft !== d) return; d.photo = p; d.hits = null; drawDraft(); };
+const cat = id => MUG_CATALOG_DB.find(c => c.id === id);
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.open) openMug(d.open);
+  else if (d.f) { filter = d.f; render(); }
+  else if (d.l) { db.layout = d.l; save(); render(); }
+  else if ('add' in d) openForm({});
+  else if ('reset' in d) { filter = 'all'; $('q').value = ''; render(); }
+  else if (d.choose) { chosen = cat(d.choose); renderShop(); }
+  else if (d.own) { const m = db.mugs.find(x => x.id === d.own); chosen = {...m, owned:m}; renderShop(); }
+  else if ('back' in d) { chosen = null; renderShop(); }
+  else if ('endscan' in d) { scan = null; renderShop(); $('sq').focus(); }
+  else if (d.addcat) openForm({...cat(d.addcat), catalogId:d.addcat, photo:scan?.photo || ''});
+  else if ('addname' in d) openForm({name:$('sq').value.trim()});
+  else if (d.edit) openForm(db.mugs.find(m => m.id === d.edit), d.edit);
+  else if (d.del) remove(d.del);
+  else if (d.fill) fill(cat(d.fill));
+  else if ('cam' in d) pick('f-cam', setPhoto(draft));
+  else if ('gal' in d) pick('f-gal', setPhoto(draft));
+  else if ('demo' in d) { const x = draft; setPhoto(x)(await demoPhoto()); if (draft === x) identifyDraft(); }
+  else if ('identify' in d) identifyDraft();
+  else if ('save' in d) saveDraft();
+  else if ('mail' in d) openMail();
+  else if ('copylist' in d) navigator.clipboard.writeText(listText()).then(() => toast('Lista kopioitu'), () => toast('Kopiointi ei onnistunut. Valitse teksti esikatselusta.'));
+  else if ('export' in d) exportData();
+  else if ('import' in d) { $('f-json').value = ''; $('f-json').click(); }
+});
+$('sh-body').addEventListener('input', e => { if (!draft) return; if (e.target.id === 'd-name') suggest(); if (/d-(name|color)/.test(e.target.id)) drawDraft(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
+
+render();
+if (!save()) toast('Selain ei salli tallennusta. Muutokset eivät säily.');
+
+/* Keskeneräinen lomake säilyy, kun sivusta julkaistaan uusi versio */
+const DF = ['name', 'years', 'color', 'char', 'min', 'max', 'qty', 'notes', 'url'];
+window.claude?.hot?.snapshot?.(() => ({view, draft:draft && {editId:draft.editId, base:draft.base, photo:draft.photo, v:DF.map(k => $('d-' + k).value)}}));
+window.claude?.hot?.ready?.(s => { if (!s?.view) return; go(s.view); if (s.draft) { openForm({...s.draft.base, photo:s.draft.photo}, s.draft.editId); DF.forEach((k, i) => $('d-' + k).value = s.draft.v[i]); drawDraft(); } });
+/* Aloitusnäyttö ja käyttö ilman verkkoa, kun sovellus on omalla sivullaan (manifest.webmanifest ja sw.js vieressä) */
+if (!window.claude && isSecureContext && /^https?:$/.test(location.protocol)) {
+  for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'icons/icon-180.png']]) document.head.append(Object.assign(document.createElement('link'), {rel, href}));
+  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  navigator.storage?.persist?.().catch(() => {});
+}
+}
+</script>
+</body>
+</html>
