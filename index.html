@@ -184,7 +184,7 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
           <div class="stats"><div><div class="big" id="s-count"></div><span>kokoelmassa</span></div><button id="b-value"><span class="big" id="s-value"></span><span id="s-label"></span></button></div>
         </div>
         <div class="note" id="samplenote"><span>Mukana on esimerkkimukeja.</span><button id="b-clear">Poista ne</button></div>
-        <div class="tools">
+        <div class="tools" id="tools">
           <div class="find"><div class="search"><span data-i="search"></span><input id="q" type="search" placeholder="Nimi, väri tai vuosi" aria-label="Hae kokoelmasta" autocomplete="off"></div><button class="icon" id="b-view" aria-label="Järjestys ja näkymä" aria-expanded="false" aria-controls="viewrow"><span data-i="sort"></span></button></div>
           <div class="row" id="viewrow" hidden>
             <div class="seg" id="seg"><button data-l="grid">Ruudukko</button><button data-l="list">Lista</button></div>
@@ -273,10 +273,10 @@ const MUG_CATALOG_DB = [
 ].map(m => ({...m, priceYear:2023, url:SRC + m.slug + '/'}));
 const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turkoosi','nipsu-ruskea','niiskuneiti-lila','muumipappa-purjehtii'];
 
-/* ---------- Kuvantunnistus: tekoälyn paikka ----------
+/* ---------- Väriehdotus ja paikka tulevalle kuvantunnistukselle ----------
    Tuotannossa tämä funktio lähettää kuvan valitulle tekoälylle (esim. Gemini AI tai muu
    kuvantunnistuspalvelu) oman palvelimen kautta ja palauttaa 2–3 mukin nimeä. API-avainta ei saa
-   laittaa tähän tiedostoon. Prototyyppi simuloi vastauksen vertaamalla kuvan värejä luetteloon. */
+   laittaa tähän tiedostoon. Nyt funktio vertaa vain kuvan värejä luetteloon, ja sovellus sanoo sen käyttäjälle. */
 async function recognizeMug(photo){
   const img = await loadImage(photo), n = 36, c = document.createElement('canvas');
   c.width = c.height = n;
@@ -396,7 +396,9 @@ const byCode = c => c && db.mugs.find(m => m.codes.includes(c));
 const clean = m => ({id:String(m.id || uid()), catalogId:MUG_CATALOG_DB.some(c => c.id === m.catalogId) ? m.catalogId : '', name:String(m.name).slice(0, 120), character:String(m.character || ''), years:String(m.years || ''), color:String(m.color || ''), tint:String(m.tint || ''), motif:String(m.motif || ''), min:num(m.min), max:num(m.max), priceYear:num(m.priceYear), paid:num(m.paid), codes:codeList(m.codes), condition:Object.hasOwn(CONDITIONS, m.condition) ? m.condition : '', sticker:m.sticker === true, photo:photoOk(m.photo), notes:String(m.notes || ''), url:safeUrl(m.url), qty:Math.max(1, Math.round(num(m.qty) || 1)), added:+m.added || Date.now(), sample:!!m.sample});
 const fromCatalog = c => clean({...c, id:uid(), catalogId:c.id});
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.mugs)) db = {...db, ...s, mugs:s.mugs.filter(m => m && m.name).map(clean)}; } catch (e) {}
-if (!db.mugs) db.mugs = SAMPLES.map((id, i) => ({...fromCatalog(MUG_CATALOG_DB.find(c => c.id === id)), sample:true, added:Date.now() - i}));
+/* Uusi käyttäjä aloittaa tyhjästä hyllystä. Esimerkit saa näkyviin tyhjän hyllyn painikkeesta. */
+if (!db.mugs) db.mugs = [];
+const sampleMugs = () => SAMPLES.map((id, i) => ({...fromCatalog(MUG_CATALOG_DB.find(c => c.id === id)), sample:true, added:Date.now() - i}));
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(db)); canStore = true; return true; }
   catch (e) { canStore = false; return false; }
@@ -444,13 +446,15 @@ function render(){
   $('s-value').textContent = total(all);
   $('s-label').textContent = miss ? `koko kokoelman arvo, ${miss} ilman hintaa` : 'koko kokoelman arvo';
   $('samplenote').hidden = !all.some(m => m.sample);
+  /* Tyhjällä hyllyllä ei ole haettavaa eikä arvoa */
+  $('tools').hidden = $('b-value').hidden = !all.length;
   $('chips').innerHTML = Object.entries(FILTERS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === filter}">${f[0]}</button>`).join('');
   for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.l === db.layout);
   $('sort').value = db.sort;
   const list = search(all.filter(FILTERS[filter][1]), $('q').value).sort(SORT[db.sort] || SORT.new);
   $('items').className = !list.length ? '' : db.layout === 'grid' ? 'grid' : 'list';
   $('items').innerHTML = !all.length
-    ? `<div class="empty">${mugSVG({tint:'#efb3c0', motif:'heart'})}<h2>Hylly on vielä tyhjä</h2><p>Lisää ensimmäinen mukisi kuvalla tai hae se luettelosta.</p><button class="main" data-add>Lisää muki</button></div>`
+    ? `<div class="empty">${mugSVG({tint:'#efb3c0', motif:'heart'})}<h2>Hylly on vielä tyhjä</h2><p>Lisää mukisi kuvalla tai hae se luettelosta.</p><button class="main" data-add>Lisää ensimmäinen muki</button><button class="alt" data-samples>Kokeile esimerkeillä</button></div>`
     : !list.length ? `<div class="empty"><h2>Ei osumia</h2><p>Kokeile toista hakusanaa tai suodatinta.</p><button class="alt" data-reset>Näytä kaikki mukit</button></div>`
     : list.map(db.layout === 'grid' ? card : m => line(m, `<strong>${price(m)}</strong>`)).join('');
   for (const v of ['collection', 'shop']) { $('v-' + v).hidden = v !== view; view === v ? $('n-' + v).setAttribute('aria-current', 'page') : $('n-' + v).removeAttribute('aria-current'); }
@@ -481,12 +485,12 @@ function renderShop(){
   }
   if (chosen) { out.innerHTML = verdict(chosen) + `<button class="text" data-back>${scan ? 'Takaisin ehdotuksiin' : 'Takaisin hakuun'}</button>`; return; }
   if (scan) {
-    out.innerHTML = scan.busy ? `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><p>Tunnistetaan mukia…</p>`
-      : `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><h2 style="font-size:20px">Mikä näistä se on?</h2><div>${scan.hits.map(c => line(c, tag(ownedBy(c)), `data-choose="${esc(c.id)}"`)).join('')}</div><p class="hint">Tunnistus on simuloitu ja vertaa vain kuvan värejä. Varmista muki itse.</p><button class="text" data-endscan>Ei mikään näistä, haen nimellä</button>`;
+    out.innerHTML = scan.busy ? `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><p>Vertaillaan värejä…</p>`
+      : `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><h2 style="font-size:20px">Samanvärisiä mukeja</h2><div>${scan.hits.map(c => line(c, tag(ownedBy(c)), `data-choose="${esc(c.id)}"`)).join('')}</div><p class="hint">Ehdotukset perustuvat vain kuvan väreihin, joten oikea muki voi puuttua. Varmista muki itse.</p><button class="text" data-endscan>Ei mikään näistä, haen nimellä</button>`;
     return;
   }
   if (!q && code) { out.innerHTML = unknownCode(code) + `<button class="alt" data-addcode="${code}">Lisää uutena mukina</button>`; return; }
-  if (!q) { out.innerHTML = `<p class="hint">Haku käy läpi oman kokoelmasi ja sovelluksen ${MUG_CATALOG_DB.length} mukin luettelon.</p>`; return; }
+  if (!q) { out.innerHTML = `<p class="hint">Haku käy läpi oman kokoelmasi ja sovelluksen ${MUG_CATALOG_DB.length} mukin luettelon. Kuvasta sovellus etsii vain samanvärisiä mukeja.</p>`; return; }
   const find = f => [db.mugs.filter(m => f(m, q)), MUG_CATALOG_DB.filter(c => !ownedBy(c) && f(c, q))];
   let [mine, rest] = find(matches); const typo = !mine.length && !rest.length;
   if (typo) [mine, rest] = find(fuzzyMatches);
@@ -498,7 +502,7 @@ function renderShop(){
 async function startScan(photo){
   const s = scan = {photo, busy:true, hits:[]}; chosen = null; $('sq').value = ''; renderShop();
   try { s.hits = await identify(photo); s.busy = false; if (scan === s) { renderShop(); $('shopout').scrollIntoView({block:'start'}); } }
-  catch (e) { if (scan === s) { scan = null; renderShop(); toast('Tunnistus ei onnistunut. Kokeile hakua.'); } }
+  catch (e) { if (scan === s) { scan = null; renderShop(); toast('Värejä ei voitu verrata. Kokeile hakua.'); } }
 }
 
 function useCode(c){
@@ -618,7 +622,7 @@ function openForm(m, editId = ''){
     <div id="d-sugg"></div><div id="d-dup" aria-live="polite"></div>
     <div class="photo" id="d-photo"></div>
     <div class="two"><button class="alt" data-cam>${icon('cam')}Ota kuva</button><button class="alt" data-gal>Valitse kuva</button></div>
-    <button class="main" data-identify id="d-id">Tunnista kuvasta</button>
+    <button class="main" data-identify id="d-id">Ehdota värin perusteella</button>
     <div id="d-hits" aria-live="polite"></div>
     ${field('d-qty', 'Määrä, kpl', m.qty || 1, 'type="number" min="1" inputmode="numeric"')}
     <details class="more" id="d-more" ${editId ? 'open' : ''}><summary><span><b>Lisätiedot</b><span class="hint" id="d-moretext"></span></span>${icon('down')}</summary><div>
@@ -639,8 +643,8 @@ function openForm(m, editId = ''){
 function drawDraft(){
   const d = draft, color = $('d-color').value;
   $('d-photo').innerHTML = pic({...d.base, name:$('d-name').value, photo:d.photo, tint:norm(color) === norm(d.base.color) && d.base.tint || tintOf(color)});
-  $('d-id').hidden = !d.photo; $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Tunnistetaan…' : 'Tunnista kuvasta';
-  $('d-hits').innerHTML = d.hits ? `<div class="box"><b>Valitse oikea muki</b>${d.hits.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}<p class="hint">Tunnistus on simuloitu ja vertaa vain kuvan värejä. Oikeassa versiossa nimen tunnistaa tekoäly, esim. Gemini AI tai muu kuvantunnistuspalvelu.</p></div>`
+  $('d-id').hidden = !d.photo; $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Vertaillaan värejä…' : 'Ehdota värin perusteella';
+  $('d-hits').innerHTML = d.hits ? `<div class="box"><b>Samanvärisiä mukeja</b>${d.hits.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}<p class="hint">Ehdotukset perustuvat vain kuvan väreihin. Valitse muki vain, jos se on varmasti sama.</p></div>`
     : '';
   $('d-condhint').textContent = CONDITIONS[$('d-cond').value]?.[1] || 'Uudenveroinen: ei käytön jälkiä. Hyvä: vähän jälkiä. Käytetty: selviä jälkiä, mutta ehjä. Vaurioitunut: särö, lohkeama tai korjaus.';
   const v = k => $('d-' + k).value.trim(), min = num(v('min')), max = num(v('max'));
@@ -677,7 +681,7 @@ function autofill(){
 async function identifyDraft(){
   const d = draft; if (!d.photo) { toast('Ota tai valitse ensin kuva.'); return; }
   d.busy = true; drawDraft();
-  try { d.hits = await identify(d.photo); } catch (e) { toast('Tunnistus ei onnistunut. Täytä tiedot itse.'); }
+  try { d.hits = await identify(d.photo); } catch (e) { toast('Värejä ei voitu verrata. Täytä tiedot itse.'); }
   d.busy = false; if (draft === d) drawDraft();
 }
 function saveDraft(){
@@ -814,6 +818,7 @@ document.addEventListener('click', e => {
   else if (d.f) { filter = d.f; render(); }
   else if (d.l) { db.layout = d.l; save(); render(); }
   else if ('add' in d) openForm({});
+  else if ('samples' in d) { if (commit(sampleMugs())) toast('Esimerkit lisätty', () => commit(db.mugs.filter(m => !m.sample))); }
   else if ('reset' in d) { filter = 'all'; $('q').value = ''; render(); }
   else if (d.choose) { chosen = cat(d.choose); renderShop(); }
   else if (d.own) { const m = db.mugs.find(x => x.id === d.own); chosen = {...m, owned:m}; renderShop(); }
