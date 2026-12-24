@@ -4,7 +4,8 @@ Muumimukien keräilijän muistiapu: katso kaupassa, onko muki jo omassa kaapissa
 
 **Avaa sovellus:** https://pilcq.github.io/mukimuisti/
 
-- **Kokoelma** ruudukkona tai listana, haku, suodatus ja arvioitu yhteisarvo
+- **Kokoelma** ruudukkona tai listana, haku ja suodatus
+- **Arvo**: koko kokoelman hintahaarukka, omat hankintahinnat ja arvokkaimmat mukit
 - **Kauppatila**, joka varoittaa, jos muki löytyy jo kokoelmasta
 - **Omat kuvat** kameralla tai galleriasta
 - **Mukilista sähköpostilla** itselle tai muulle vastaanottajalle, oman sähköpostisovelluksen kautta

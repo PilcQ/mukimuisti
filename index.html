@@ -46,7 +46,8 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:28px}
 .icon svg{width:24px;height:24px}
 .stats{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:8px}
 .stats .big{font-size:clamp(27px,8.4vw,33px);white-space:nowrap}
-.stats>div:last-child{text-align:right;margin-left:auto}
+.stats button{margin:0 -10px 0 auto;padding:4px 10px;text-align:right;display:grid;justify-items:end}#s-label{text-decoration:underline;text-underline-offset:3px}
+.figure{background:var(--top);border-radius:22px;padding:16px 18px}.figure .big{font-size:36px}
 .stats span,.hint{font-size:14px;color:var(--soft)}
 .stats span{color:var(--ink)}
 .tools{padding:16px 18px 0;display:grid;gap:12px}
@@ -146,7 +147,7 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
       <section id="v-collection">
         <div class="top">
           <div class="bar"><h1>MukiMuisti</h1><span style="display:flex"><button class="icon" id="b-mail" aria-label="Lähetä mukilista sähköpostilla"></button><button class="icon" id="b-settings" aria-label="Asetukset ja varmuuskopio"></button></span></div>
-          <div class="stats"><div><div class="big" id="s-count"></div><span>kokoelmassa</span></div><div><div class="big" id="s-value"></div><span id="s-label">arvioitu yhteisarvo</span></div></div>
+          <div class="stats"><div><div class="big" id="s-count"></div><span>kokoelmassa</span></div><button id="b-value"><span class="big" id="s-value"></span><span id="s-label"></span></button></div>
         </div>
         <div class="note" id="samplenote"><span>Mukana on esimerkkimukeja, joilla voit kokeilla sovellusta.</span><button id="b-clear">Poista ne</button></div>
         <div class="tools">
@@ -298,7 +299,7 @@ let canStore = true;
 let db = {mugs:null, layout:'grid', sort:'new'};
 const photoOk = p => /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(p || '') ? p : '';
 const num = v => { const s = String(v ?? '').replace(/\s/g, '').replace(',', '.'); return s === '' || !isFinite(s) || +s < 0 ? null : +s; };
-const clean = m => ({id:String(m.id || uid()), catalogId:MUG_CATALOG_DB.some(c => c.id === m.catalogId) ? m.catalogId : '', name:String(m.name).slice(0, 120), character:String(m.character || ''), years:String(m.years || ''), color:String(m.color || ''), tint:String(m.tint || ''), motif:String(m.motif || ''), min:num(m.min), max:num(m.max), priceYear:num(m.priceYear), photo:photoOk(m.photo), notes:String(m.notes || ''), url:safeUrl(m.url), qty:Math.max(1, Math.round(num(m.qty) || 1)), added:+m.added || Date.now(), sample:!!m.sample});
+const clean = m => ({id:String(m.id || uid()), catalogId:MUG_CATALOG_DB.some(c => c.id === m.catalogId) ? m.catalogId : '', name:String(m.name).slice(0, 120), character:String(m.character || ''), years:String(m.years || ''), color:String(m.color || ''), tint:String(m.tint || ''), motif:String(m.motif || ''), min:num(m.min), max:num(m.max), priceYear:num(m.priceYear), paid:num(m.paid), photo:photoOk(m.photo), notes:String(m.notes || ''), url:safeUrl(m.url), qty:Math.max(1, Math.round(num(m.qty) || 1)), added:+m.added || Date.now(), sample:!!m.sample});
 const fromCatalog = c => clean({...c, id:uid(), catalogId:c.id});
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.mugs)) db = {...db, ...s, mugs:s.mugs.filter(m => m && m.name).map(clean)}; } catch (e) {}
 if (!db.mugs) db.mugs = SAMPLES.map((id, i) => ({...fromCatalog(MUG_CATALOG_DB.find(c => c.id === id)), sample:true, added:Date.now() - i}));
@@ -347,8 +348,8 @@ const SORT = {new:(a, b) => b.added - a.added, name:(a, b) => a.name.localeCompa
 function render(){
   const all = db.mugs, n = all.reduce((s, m) => s + m.qty, 0), priced = all.filter(hasPrice), miss = all.length - priced.length;
   $('s-count').textContent = n + (n === 1 ? ' muki' : ' mukia');
-  $('s-value').textContent = range(Math.round(priced.reduce((s, m) => s + (m.min ?? m.max) * m.qty, 0)), Math.round(priced.reduce((s, m) => s + (m.max ?? m.min) * m.qty, 0)));
-  $('s-label').textContent = miss ? `arvio, ${miss} ilman hintaa` : 'arvioitu yhteisarvo';
+  $('s-value').textContent = total(all);
+  $('s-label').textContent = miss ? `koko kokoelman arvo, ${miss} ilman hintaa` : 'koko kokoelman arvo';
   $('samplenote').hidden = !all.some(m => m.sample);
   $('chips').innerHTML = Object.entries(FILTERS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === filter}">${f[0]}</button>`).join('');
   for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.l === db.layout);
@@ -403,7 +404,7 @@ function openSheet(kind, title, body, foot = ''){
 function closeSheet(){ sheet = draft = null; $('sheet').hidden = true; $('app').inert = false; if (opener?.isConnected) opener.focus({preventScroll:true}); }
 function openMug(id){
   const m = db.mugs.find(x => x.id === id); if (!m) return;
-  const url = safeUrl(m.url), rows = [['Hahmo', m.character], ['Julkaisuvuodet', m.years], ['Väri', cap(m.color)], ['Hinta-arvio', price(m) + (hasPrice(m) && m.priceYear ? ` (vuoden ${m.priceYear} arvio)` : '')], ['Määrä', m.qty + ' kpl'], ['Muistiinpanot', m.notes]].filter(r => r[1]);
+  const url = safeUrl(m.url), rows = [['Hahmo', m.character], ['Julkaisuvuodet', m.years], ['Väri', cap(m.color)], ['Hinta-arvio', price(m) + (hasPrice(m) && m.priceYear ? ` (vuoden ${m.priceYear} arvio)` : '')], ['Hankintahinta', m.paid == null ? '' : nf(m.paid) + ' €' + (m.qty > 1 ? ' yhteensä' : '')], ['Määrä', m.qty + ' kpl'], ['Muistiinpanot', m.notes]].filter(r => r[1]);
   openSheet('mug', m.name, `<div class="photo">${pic(m)}</div><dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
     <div class="box"><b>Tarkista ajantasainen hinta</b>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(url).hostname.replace('www.', ''))}</a>` : ''}<a href="https://www.mukify.com" target="_blank" rel="noopener noreferrer">mukify.com</a></div>`,
     `<div class="two"><button class="alt" data-del="${esc(m.id)}">Poista</button><button class="main" data-edit="${esc(m.id)}">Muokkaa</button></div>`);
@@ -421,7 +422,8 @@ function openForm(m, editId = ''){
     <div class="two">${field('d-years', 'Julkaisuvuodet', m.years, 'placeholder="2015–2021"')}${field('d-color', 'Väri', m.color)}</div>
     ${field('d-char', 'Hahmo', m.character)}
     <div class="two">${field('d-min', 'Hinta vähintään €', m.min == null ? '' : nf(m.min), 'inputmode="decimal"')}${field('d-max', 'Hinta enintään €', m.max == null ? '' : nf(m.max), 'inputmode="decimal"')}</div>
-    ${field('d-qty', 'Määrä, kpl', m.qty || 1, 'type="number" min="1" inputmode="numeric"')}
+    <div class="two">${field('d-paid', 'Hankintahinta €', m.paid == null ? '' : nf(m.paid), 'inputmode="decimal" placeholder="Jos tiedossa" aria-describedby="d-paidhint"')}${field('d-qty', 'Määrä, kpl', m.qty || 1, 'type="number" min="1" inputmode="numeric"')}</div>
+    <p class="hint" id="d-paidhint">Hankintahinta on kaikista kappaleista yhteensä maksamasi summa.</p>
     <label for="d-notes">Muistiinpanot<textarea id="d-notes" placeholder="Kunto, ostopaikka, pohjaleima">${esc(m.notes)}</textarea></label>
     ${field('d-url', 'Linkki hinta-arvioon', m.url, 'type="url" placeholder="https://"')}`,
     `<button class="main" data-save>${editId ? 'Tallenna muutokset' : 'Tallenna kokoelmaan'}</button>`);
@@ -463,14 +465,16 @@ function saveDraft(){
   let min = num(g('min')), max = num(g('max'));
   if (g('min') && min == null) return stop('d-min', 'Tarkista vähimmäishinta.');
   if (g('max') && max == null) return stop('d-max', 'Tarkista enimmäishinta.');
+  const paid = num(g('paid'));
+  if (g('paid') && paid == null) return stop('d-paid', 'Tarkista hankintahinta.');
   if (g('url') && !safeUrl(g('url'))) return stop('d-url', 'Linkin pitää alkaa https://');
   if (min != null && max != null && min > max) [min, max] = [max, min];
   const same = min === (b.min ?? null) && max === (b.max ?? null), dup = duplicate(), qty = Math.max(1, Math.round(num(g('qty')) || 1));
   const color = g('color');
-  const m = clean({...b, id:draft.editId || uid(), catalogId:draftCatalogId(), name, years:g('years'), color, character:g('char'), tint:norm(color) === norm(b.color) && b.tint || tintOf(color), min, max, priceYear:same ? b.priceYear : new Date().getFullYear(), photo:draft.photo, notes:g('notes'), url:g('url'), qty, sample:false, added:draft.editId ? b.added : Date.now()});
+  const m = clean({...b, id:draft.editId || uid(), catalogId:draftCatalogId(), name, years:g('years'), color, character:g('char'), tint:norm(color) === norm(b.color) && b.tint || tintOf(color), min, max, priceYear:same ? b.priceYear : new Date().getFullYear(), paid, photo:draft.photo, notes:g('notes'), url:g('url'), qty, sample:false, added:draft.editId ? b.added : Date.now()});
   let next, msg;
   if (draft.editId) { next = db.mugs.map(x => x.id === m.id ? m : x); msg = 'Muutokset tallennettu'; }
-  else if (dup) { next = db.mugs.map(x => x.id === dup.id ? {...x, qty:x.qty + qty, photo:x.photo || m.photo, notes:[x.notes, m.notes].filter(Boolean).join('\n'), sample:false} : x); msg = `Lisätty tuplana: nyt ${dup.qty + qty} kpl`; }
+  else if (dup) { next = db.mugs.map(x => x.id === dup.id ? {...x, qty:x.qty + qty, paid:x.paid == null && paid == null ? null : (x.paid || 0) + (paid || 0), photo:x.photo || m.photo, notes:[x.notes, m.notes].filter(Boolean).join('\n'), sample:false} : x); msg = `Lisätty tuplana: nyt ${dup.qty + qty} kpl.` + ((dup.paid == null) !== (paid == null) ? ' Tarkista hankintahinta.' : ''); }
   else { next = [m, ...db.mugs]; msg = 'Muki lisätty kokoelmaan'; }
   if (commit(next)) { closeSheet(); chosen = null; renderShop(); toast(msg); }
 }
@@ -487,16 +491,29 @@ function openSettings(){
     <div class="box"><b>Hinnoista</b><p>Luettelon hintahaarukat ovat Muumimukit.comin arvioita vuodelta 2023. Ne ovat suuntaa-antavia. Tarkista nykyinen hinta mukin linkistä.</p></div>
     <div class="box"><b>Tietoa sovelluksesta</b><p>MukiMuisti on epävirallinen keräilijän apuväline. Se ei ole yhteydessä Moomin Charactersiin eikä Arabiaan. Mukien kuvat ovat omia kuviasi tai sovelluksen omia piirroksia.</p></div>`);
 }
+/* ---------- Koko kokoelman arvo ---------- */
+const total = l => { const p = l.filter(hasPrice), f = g => Math.round(p.reduce((s, m) => s + g(m) * m.qty, 0)); return range(f(m => m.min ?? m.max), f(m => m.max ?? m.min)); };
+const paidSum = l => l.reduce((s, m) => s + (m.paid || 0), 0);
+function openValue(){
+  const all = db.mugs, priced = all.filter(hasPrice), bought = all.filter(m => m.paid != null), both = bought.filter(hasPrice), top = [...priced].sort(SORT.value).slice(0, 5);
+  openSheet('value', 'Kokoelman arvo', `
+    <div class="figure"><div class="big">${total(all)}</div><p>Koko kokoelman arvioitu hintahaarukka</p></div>
+    <p class="hint">Mukana ${priced.length}/${all.length} mukia, joilla on hinta-arvio. Tuplat lasketaan kappaleittain.${all.some(m => m.sample) ? ' Luvussa on myös esimerkkimukeja.' : ''} Arviot ovat suuntaa-antavia, ja luettelon hinnat ovat vuodelta 2023.</p>
+    <div class="box"><b>Hankintahinnat</b>${bought.length ? `<dl><dt>Maksettu yhteensä</dt><dd>${nf(paidSum(bought))} €</dd><dt>Tiedossa</dt><dd>${bought.length}/${all.length} mukia</dd>${both.length ? `<dt>Samojen mukien arvio</dt><dd>${total(both)}${both.length < bought.length ? ` (maksettu ${nf(paidSum(both))} €)` : ''}</dd>` : ''}</dl>` : '<p>Et ole vielä merkinnyt hankintahintoja. Voit lisätä hinnan mukin tietoihin kohdasta Muokkaa.</p>'}</div>
+    ${top.length ? `<div class="box"><b>Arvokkaimmat</b>${top.map(m => line(m, `<strong>${price(m)}</strong>`)).join('')}</div>` : ''}`);
+}
+
 /* ---------- Mukilista sähköpostilla ----------
    Lista avautuu käyttäjän omaan sähköpostisovellukseen, joten se ei kulje minkään palvelimen kautta.
    Oletusosoite tallentuu vain tähän selaimeen. */
 const myMugs = () => db.mugs.filter(m => !m.sample).sort(SORT.name);
 const validMail = a => { const l = a.split(/[,;]/).map(x => x.trim()).filter(Boolean); return l.length && l.every(x => /^[^\s@<>"?&]+@[^\s@<>"?&]+\.[^\s@<>"?&]+$/.test(x)) ? l : null; };
+let mailPaid = true;
 function listText(){
-  const l = myMugs(), p = l.filter(hasPrice), sum = f => Math.round(p.reduce((s, m) => s + f(m) * m.qty, 0));
+  const l = myMugs(), p = l.filter(hasPrice), bought = mailPaid ? l.filter(m => m.paid != null) : [];
   return [`Mukikokoelmani ${new Date().toLocaleDateString('fi-FI')}`, `Mukeja yhteensä ${l.reduce((s, m) => s + m.qty, 0)} kpl`,
-    `Arvioitu yhteisarvo ${range(sum(m => m.min ?? m.max), sum(m => m.max ?? m.min))}${p.length < l.length ? ` (${l.length - p.length} ilman hintaa)` : ''}`, '',
-    ...l.flatMap((m, i) => [`${i + 1}. ${m.name}, ${m.qty} kpl`, ...[['Hahmo', m.character], ['Vuodet', m.years], ['Väri', m.color], ['Hinta-arvio', hasPrice(m) ? price(m) + (m.priceYear ? ` (${m.priceYear})` : '') : ''], ['Muistiinpanot', m.notes.replace(/\s*\n\s*/g, '; ')], ['Linkki', m.url]].filter(r => r[1]).map(r => `   ${r[0]}: ${r[1]}`), '']),
+    `Arvioitu yhteisarvo ${total(l)}${p.length < l.length ? ` (${l.length - p.length} ilman hintaa)` : ''}`, ...(bought.length ? [`Maksettu yhteensä ${nf(paidSum(bought))} € (${bought.length}/${l.length} mukista tiedossa)`] : []), '',
+    ...l.flatMap((m, i) => [`${i + 1}. ${m.name}, ${m.qty} kpl`, ...[['Hahmo', m.character], ['Vuodet', m.years], ['Väri', m.color], ['Hinta-arvio', hasPrice(m) ? price(m) + (m.priceYear ? ` (${m.priceYear})` : '') : ''], ['Hankintahinta', mailPaid && m.paid != null ? nf(m.paid) + ' €' : ''], ['Muistiinpanot', m.notes.replace(/\s*\n\s*/g, '; ')], ['Linkki', m.url]].filter(r => r[1]).map(r => `   ${r[0]}: ${r[1]}`), '']),
     'Lähetetty MukiMuistista'].join('\n');
 }
 /* Sähköpostisovellukset katkaisevat liian pitkän linkin, tietokoneella jo noin 2 000 merkin kohdalla */
@@ -511,13 +528,15 @@ function openMail(){
   openSheet('mail', 'Lähetä mukilista', `
     ${field('e-to', 'Vastaanottaja', db.email || '', 'type="email" multiple inputmode="email" autocapitalize="off" placeholder="oma@osoite.fi"').replace('autocomplete="off"', 'autocomplete="email"')}
     <label class="check"><input type="checkbox" id="e-keep" ${db.email ? '' : 'checked'}>Käytä tätä osoitetta oletuksena</label>
+    ${l.some(m => m.paid != null) ? `<label class="check"><input type="checkbox" id="e-paid" ${mailPaid ? 'checked' : ''}>Näytä hankintahinnat viestissä</label>` : ''}
     <p class="hint" id="e-long"></p>
-    <div class="box"><b>Viestin sisältö</b><div class="preview" tabindex="0">${esc(listText())}</div></div>
+    <div class="box"><b>Viestin sisältö</b><div class="preview" id="e-text" tabindex="0">${esc(listText())}</div></div>
     <p class="hint">Kuvat eivät tule mukaan.${demo ? ' Esimerkkimukit jätetään pois.' : ''} Oletusosoite tallentuu vain tähän selaimeen.</p>
     <button class="alt" data-copylist>Kopioi lista</button>`,
     `<a class="main" id="e-send" href="#">Avaa sähköpostissa</a>`);
   const upd = () => { const k = mailLink(validMail($('e-to').value) || []); $('e-send').href = k.href; $('e-long').textContent = k.long ? 'Lista on liian pitkä suoraan viestiin. Se kopioidaan puolestasi, ja liität sen viestiin.' : ''; $('e-long').hidden = !k.long; };
   upd(); $('e-to').oninput = upd;
+  if ($('e-paid')) $('e-paid').onchange = e => { mailPaid = e.target.checked; $('e-text').textContent = listText(); upd(); };
   $('e-send').onclick = e => {
     const to = validMail($('e-to').value);
     if (!to) { e.preventDefault(); toast('Tarkista sähköpostiosoite.'); $('e-to').focus(); return; }
@@ -551,7 +570,7 @@ let tt; function toast(msg, undo){
 
 /* ---------- Tapahtumat ---------- */
 for (const s of document.querySelectorAll('[data-i]')) s.innerHTML = icon(s.dataset.i);
-$('b-settings').innerHTML = icon('gear'); $('b-mail').innerHTML = icon('mail'); $('b-mail').onclick = openMail; $('b-close').innerHTML = icon('close');
+$('b-settings').innerHTML = icon('gear'); $('b-mail').innerHTML = icon('mail'); $('b-mail').onclick = openMail; $('b-value').onclick = openValue; $('b-close').innerHTML = icon('close');
 const go = v => { view = v; chosen = null; if (v === 'shop') scan = null; $('scroller').scrollTop = 0; render(); };
 $('n-collection').onclick = () => go('collection'); $('n-shop').onclick = () => go('shop');
 $('b-add').onclick = () => openForm({}); $('b-settings').onclick = openSettings; $('b-close').onclick = closeSheet;
@@ -595,7 +614,7 @@ render();
 if (!save()) toast('Selain ei salli tallennusta. Muutokset eivät säily.');
 
 /* Keskeneräinen lomake säilyy, kun sivusta julkaistaan uusi versio */
-const DF = ['name', 'years', 'color', 'char', 'min', 'max', 'qty', 'notes', 'url'];
+const DF = ['name', 'years', 'color', 'char', 'min', 'max', 'qty', 'notes', 'url', 'paid'];
 window.claude?.hot?.snapshot?.(() => ({view, draft:draft && {editId:draft.editId, base:draft.base, photo:draft.photo, v:DF.map(k => $('d-' + k).value)}}));
 window.claude?.hot?.ready?.(s => { if (!s?.view) return; go(s.view); if (s.draft) { openForm({...s.draft.base, photo:s.draft.photo}, s.draft.editId); DF.forEach((k, i) => $('d-' + k).value = s.draft.v[i]); drawDraft(); } });
 /* Aloitusnäyttö ja käyttö ilman verkkoa, kun sovellus on omalla sivullaan (manifest.webmanifest ja sw.js vieressä) */
