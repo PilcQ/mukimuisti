@@ -112,6 +112,16 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 
 #shopout .photo{height:118px}#shopout .photo svg{height:100px}
 
+/* lomakkeen lisätiedot */
+#d-photo{height:120px}#d-photo svg{height:100px}
+.more{border:1.5px solid var(--line);border-radius:20px}
+.more summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:8px 14px;cursor:pointer;list-style:none;border-radius:20px}
+.more summary::-webkit-details-marker{display:none}
+.more summary b{display:block;font-weight:600}
+.more summary svg{width:22px;height:22px;flex:none}.more[open] summary svg{transform:rotate(180deg)}
+.more>div{display:grid;gap:14px;padding:6px 14px 16px}
+#d-sugg:empty,#d-dup:empty,#d-hits:empty{display:none}
+
 /* vahvistus */
 .ask{border:0;border-radius:24px;padding:20px;width:min(340px,calc(100% - 36px));background:var(--card);color:var(--ink)}
 .ask::backdrop{background:rgb(8 24 28/.6)}
@@ -331,6 +341,7 @@ const I = {
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>', plus:'<path d="M12 4.5v15M4.5 12h15"/>',
   cam:'<path d="M3.5 8h4l1.6-2.5h5.8L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
   shelf:'<path d="M3 11h18M3 20.500h18M6 5h6v6H6zM12 6.500h2v3h-2M13 14.500h5v6h-5z"/>', bag:'<path d="M5 8h14l1 12.500H4zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
+  down:'<path d="m6 9.500 6 6 6-6"/>',
   mail:'<path d="M3.500 6h17v12.500h-17zM4 6.500l8 6.500 8-6.500"/>',
   code:'<path d="M4 5v14M7.500 5v14M11 5v14M13.500 5v14M17 5v14M20 5v14"/>',
   gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>'
@@ -599,33 +610,37 @@ const field = (id, label, v, extra = '') => `<label for="${id}">${label}<input i
 function openForm(m, editId = ''){
   draft = {editId, base:m, photo:m.photo || '', hits:null, busy:false};
   openSheet('form', editId ? 'Muokkaa mukia' : 'Lisää muki', `
+    ${field('d-name', 'Mukin nimi', m.name, 'placeholder="Kirjoita nimi tai hae luettelosta"')}
+    <div id="d-sugg"></div><div id="d-dup" aria-live="polite"></div>
     <div class="photo" id="d-photo"></div>
     <div class="two"><button class="alt" data-cam>${icon('cam')}Ota kuva</button><button class="alt" data-gal>Valitse kuva</button></div>
     <button class="main" data-identify id="d-id">Tunnista kuvasta (AI + tietokanta)</button>
     <div id="d-hits" aria-live="polite"></div>
-    ${field('d-name', 'Mukin nimi', m.name, 'placeholder="Kirjoita nimi tai hae luettelosta"')}
-    <div id="d-sugg"></div><div id="d-dup" aria-live="polite"></div>
+    ${field('d-qty', 'Määrä, kpl', m.qty || 1, 'type="number" min="1" inputmode="numeric"')}
+    <details class="more" id="d-more" ${editId ? 'open' : ''}><summary><span><b>Lisätiedot</b><span class="hint" id="d-moretext"></span></span>${icon('down')}</summary><div>
     <div class="two">${field('d-years', 'Julkaisuvuodet', m.years, 'placeholder="2015–2021"')}${field('d-color', 'Väri', m.color)}</div>
     ${field('d-char', 'Hahmo', m.character)}
     <p class="hint">Hinta-arvio ja linkki siihen tulevat itsestään, jos muki on luettelossa. Muuten voit jättää hinnan tyhjäksi.</p>
     <div class="two">${field('d-min', 'Hinta vähintään €', m.min == null ? '' : nf(m.min), 'inputmode="decimal" placeholder="Valinnainen"')}${field('d-max', 'Hinta enintään €', m.max == null ? '' : nf(m.max), 'inputmode="decimal" placeholder="Valinnainen"')}</div>
-    <div class="two">${field('d-paid', 'Hankintahinta €', m.paid == null ? '' : nf(m.paid), 'inputmode="decimal" placeholder="Jos tiedossa" aria-describedby="d-paidhint"')}${field('d-qty', 'Määrä, kpl', m.qty || 1, 'type="number" min="1" inputmode="numeric"')}</div>
+    ${field('d-paid', 'Hankintahinta €', m.paid == null ? '' : nf(m.paid), 'inputmode="decimal" placeholder="Jos tiedossa" aria-describedby="d-paidhint"')}
     <p class="hint" id="d-paidhint">Hankintahinta on kaikista kappaleista yhteensä maksamasi summa.</p>
     <label for="d-cond">Kunto<select id="d-cond"><option value="">Ei merkitty</option>${Object.entries(CONDITIONS).map(([k, c]) => `<option value="${k}" ${k === m.condition ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label>
     <p class="hint" id="d-condhint" aria-live="polite"></p>
     <label class="check"><input type="checkbox" id="d-sticker" ${m.sticker ? 'checked' : ''}>Tarra tallella</label>
     <div class="codeline">${field('d-codes', 'Viivakoodi', codeList(m.codes).join(', '), 'inputmode="numeric" placeholder="Numerot viivojen alta"')}<button class="alt" data-scancode>${icon('code')}Skannaa</button></div>
-    <label for="d-notes">Muistiinpanot<textarea id="d-notes" placeholder="Ostopaikka, pohjaleima, muuta muistettavaa">${esc(m.notes)}</textarea></label>`,
+    <label for="d-notes">Muistiinpanot<textarea id="d-notes" placeholder="Ostopaikka, pohjaleima, muuta muistettavaa">${esc(m.notes)}</textarea></label></div></details>`,
     `<button class="main" data-save>${editId ? 'Tallenna muutokset' : 'Tallenna kokoelmaan'}</button>`);
   drawDraft(); draft.start = formState();
 }
 function drawDraft(){
   const d = draft, color = $('d-color').value;
   $('d-photo').innerHTML = pic({...d.base, name:$('d-name').value, photo:d.photo, tint:norm(color) === norm(d.base.color) && d.base.tint || tintOf(color)});
-  $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Tunnistetaan…' : 'Tunnista kuvasta (AI + tietokanta)';
+  $('d-id').hidden = !d.photo; $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Tunnistetaan…' : 'Tunnista kuvasta (AI + tietokanta)';
   $('d-hits').innerHTML = d.hits ? `<div class="box"><b>Valitse oikea muki</b>${d.hits.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}<p class="hint">Tunnistus on simuloitu ja vertaa vain kuvan värejä. Oikeassa versiossa nimen tunnistaa tekoäly, esim. Gemini AI tai muu kuvantunnistuspalvelu.</p></div>`
-    : d.photo || d.busy ? '' : '<p class="hint">Ota tai valitse ensin kuva, niin voit käyttää tunnistusta.</p>';
+    : '';
   $('d-condhint').textContent = CONDITIONS[$('d-cond').value]?.[1] || 'Uudenveroinen: ei käytön jälkiä. Hyvä: vähän jälkiä. Käytetty: selviä jälkiä, mutta ehjä. Vaurioitunut: särö, lohkeama tai korjaus.';
+  const v = k => $('d-' + k).value.trim(), min = num(v('min')), max = num(v('max'));
+  $('d-moretext').textContent = [v('years'), v('color'), min != null || max != null ? price({min, max}) : '', CONDITIONS[v('cond')]?.[0], v('codes') && 'viivakoodi'].filter(Boolean).join(', ') || 'Vuodet, hinta, kunto, viivakoodi ja muistiinpanot';
   const dup = duplicate();
   $('d-dup').innerHTML = dup ? `<p class="alert">Löytyy jo kokoelmastasi! ${esc(dup.name)}, ${dup.qty} kpl.</p>` : '';
 }
@@ -663,7 +678,7 @@ async function identifyDraft(){
 }
 function saveDraft(){
   const g = k => $('d-' + k).value.trim(), b = draft.base, name = g('name');
-  const stop = (id, msg) => { toast(msg); $(id).focus(); };
+  const stop = (id, msg) => { toast(msg); if ($('d-more').contains($(id))) $('d-more').open = true; $(id).focus(); };
   if (!name) return stop('d-name', 'Anna mukille nimi.');
   let min = num(g('min')), max = num(g('max'));
   if (g('min') && min == null) return stop('d-min', 'Tarkista vähimmäishinta.');
@@ -817,7 +832,7 @@ document.addEventListener('click', e => {
   else if ('export' in d) exportData();
   else if ('import' in d) { $('f-json').value = ''; $('f-json').click(); }
 });
-$('sh-body').addEventListener('input', e => { if (!draft) return; if (e.target.id === 'd-name') suggest(); if (/d-(name|color|codes|cond)/.test(e.target.id)) drawDraft(); });
+$('sh-body').addEventListener('input', e => { if (!draft) return; if (e.target.id === 'd-name') suggest(); if (/d-(name|years|color|min|max|codes|cond)/.test(e.target.id)) drawDraft(); });
 $('sh-body').addEventListener('change', e => { if (draft && e.target.id === 'd-name') autofill(); });
 document.addEventListener('keydown', e => { if (e.key !== 'Escape' || $('ask').open) return; if (!$('scanner').hidden) closeScanner(); else if (sheet) { e.preventDefault(); dismissSheet(); } });
 
