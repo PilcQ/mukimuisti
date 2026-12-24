@@ -99,8 +99,9 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 /* kauppatila */
 .pad{padding:16px 18px;display:grid;gap:14px}
 .verdict{border-radius:24px;padding:18px;display:grid;grid-template-columns:92px 1fr;gap:4px 14px;align-items:center}
-.verdict.have{background:var(--warn);color:var(--warnink)}
+.verdict.have{background:#8f1238;color:#fff}.verdict.have .main{background:#fff;color:#8f1238}
 .verdict.free{background:var(--ok);color:var(--okink)}
+.verdict.maybe{background:var(--butter);color:var(--ink)}
 .verdict .pic{grid-row:span 2;width:92px;height:92px;border-radius:18px;overflow:hidden;background:var(--card);display:grid;place-items:center}
 .pic img{width:100%;height:100%;object-fit:cover}.pic svg{width:70px}
 .verdict h2{font-size:23px}
@@ -110,6 +111,11 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 .tag.have{background:var(--warn);color:var(--warnink)}.tag.free{background:var(--ok);color:var(--okink)}
 
 #shopout .photo{height:118px}#shopout .photo svg{height:100px}
+
+/* vahvistus */
+.ask{border:0;border-radius:24px;padding:20px;width:min(340px,calc(100% - 36px));background:var(--card);color:var(--ink)}
+.ask::backdrop{background:rgb(8 24 28/.6)}
+.ask[open]{display:grid;gap:12px}.ask h2{font-size:22px}
 
 /* alapalkki */
 nav{position:relative;display:grid;grid-template-columns:1fr 92px 1fr;align-items:center;background:var(--card);border-top:1.5px solid var(--line);padding:4px 8px max(6px,env(safe-area-inset-bottom))}
@@ -176,13 +182,12 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
         <div id="items"></div>
       </section>
       <section id="v-shop" hidden>
-        <div class="top"><h1 style="font-size:32px">Onko minulla tämä?</h1><p style="margin-top:6px">Tarkista muki ennen kuin ostat sen.</p></div>
+        <div class="top" style="padding-block:12px 14px"><h1 style="font-size:24px">Onko minulla tämä?</h1></div>
         <div class="pad">
           <div class="search"><span data-i="search"></span><input id="sq" type="search" placeholder="Nimi, väri, vuosi tai viivakoodi" aria-label="Pikahaku" autocomplete="off"></div>
-          <button class="main" id="b-scan"><span data-i="cam"></span>Skannaa kuvalla</button>
-          <button class="main" id="b-code"><span data-i="code"></span>Skannaa tai kirjoita viivakoodi</button>
-          <button class="alt" id="b-scangal">Valitse kuva mukista</button>
           <div id="shopout" aria-live="polite" style="display:grid;gap:14px"></div>
+          <div class="two"><button class="main" id="b-code"><span data-i="code"></span>Viivakoodi</button><button class="main" id="b-scan"><span data-i="cam"></span>Ota kuva</button></div>
+          <button class="alt" id="b-scangal">Valitse kuva mukista</button>
         </div>
       </section>
       <!-- Sama allekirjoitus kuin muissa Kulppa Labsin sovelluksissa. Kuvat ovat tiedostossa itsessään. -->
@@ -212,6 +217,10 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
       <form id="sc-form" style="display:grid;gap:10px"><label for="sc-code">Tai kirjoita viivakoodi<input id="sc-code" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Numerot viivojen alta"></label><button class="main">Käytä koodia</button></form>
     </div>
   </div>
+  <dialog class="ask" id="ask" aria-labelledby="ask-title">
+    <h2 id="ask-title">Suljetaanko tallentamatta?</h2><p>Lomakkeelle täyttämäsi tiedot katoavat.</p>
+    <button class="main" id="ask-stay">Jatka muokkausta</button><button class="alt" id="ask-drop">Sulje tallentamatta</button>
+  </dialog>
   <div class="toast" id="toast" role="status" hidden></div>
 </div>
 <input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
@@ -298,6 +307,26 @@ function matches(m, q){
     ? spans(m.years).some(([a, b]) => w >= a && w <= b)
     : norm([m.name, m.color, m.character].join(' ')).includes(w) || w.length > 3 && !!m.codes?.some(c => c.includes(w)));
 }
+/* Kirjoitusvirheitä sietävä haku. Sitä käytetään vain, kun tarkka haku ei löydä mitään.
+   Sanaa verrataan jokaisen sanan alusta eteenpäin ilman välejä, joten myös "pikkumyy" löytyy. */
+function typoDistance(w, t){
+  let before = [], prev = Array.from({length:t.length + 1}, (_, j) => j);
+  for (let i = 1; i <= w.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= t.length; j++) {
+      row[j] = Math.min(prev[j] + 1, row[j-1] + 1, prev[j-1] + (w[i-1] === t[j-1] ? 0 : 1));
+      if (i > 1 && j > 1 && w[i-1] === t[j-2] && w[i-2] === t[j-1]) row[j] = Math.min(row[j], before[j-2] + 1);
+    }
+    before = prev; prev = row;
+  }
+  return Math.min(...prev);
+}
+function fuzzyMatches(m, q){
+  const words = norm([m.name, m.color, m.character].join(' ')).split(' '), starts = words.map((_, i) => words.slice(i).join(''));
+  return norm(q).split(' ').every(w => /\d/.test(w) || w.length < 4 ? matches(m, w)
+    : starts.some(t => typoDistance(w, t.slice(0, w.length + 2)) <= (w.length < 8 ? 1 : 2)));
+}
+function search(list, q){ const hit = list.filter(m => matches(m, q)); return hit.length || !norm(q) ? hit : list.filter(m => fuzzyMatches(m, q)); }
 const I = {
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>', plus:'<path d="M12 4.5v15M4.5 12h15"/>',
   cam:'<path d="M3.5 8h4l1.6-2.5h5.8L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
@@ -367,6 +396,9 @@ function commit(mugs){
 }
 /* Linkki hinta-arvioon syntyy itsestään: mukin oma sivu tai haku mukin nimellä. Aiemmin itse tallennettu linkki säilyy. */
 const priceUrl = m => safeUrl(m.url) || MUG_CATALOG_DB.find(c => c.id === m.catalogId)?.url || SRC + '?s=' + encodeURIComponent(m.name);
+/* Omat mukit, jotka voivat olla sama muki eri nimellä: sama hahmo tai lähes sama nimi kuin haussa */
+const charsOf = m => m.character.split(/,|\sja\s/).map(norm).filter(Boolean);
+const nearOwn = (c, q) => db.mugs.filter(m => charsOf(c).some(x => charsOf(m).includes(x) || norm(m.name).includes(x)) || norm(q) && fuzzyMatches(m, q));
 const ownedBy = c => db.mugs.find(m => m.catalogId ? m.catalogId === c.id : norm(m.name) === norm(c.name));
 
 /* ---------- Kuvat ---------- */
@@ -400,7 +432,7 @@ function render(){
   $('chips').innerHTML = Object.entries(FILTERS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === filter}">${f[0]}</button>`).join('');
   for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.l === db.layout);
   $('sort').value = db.sort;
-  const list = all.filter(FILTERS[filter][1]).filter(m => matches(m, $('q').value)).sort(SORT[db.sort] || SORT.new);
+  const list = search(all.filter(FILTERS[filter][1]), $('q').value).sort(SORT[db.sort] || SORT.new);
   $('items').className = !list.length ? '' : db.layout === 'grid' ? 'grid' : 'list';
   $('items').innerHTML = !all.length
     ? `<div class="empty">${mugSVG({tint:'#efb3c0', motif:'heart'})}<h2>Hylly on vielä tyhjä</h2><p>Lisää ensimmäinen mukisi kuvalla tai hae se luettelosta.</p><button class="main" data-add>Lisää muki</button></div>`
@@ -411,18 +443,22 @@ function render(){
 }
 const card = m => `<button class="mug" data-open="${esc(m.id)}"><div class="stage">${pic(m)}${m.qty > 1 ? `<span class="qty">${m.qty} kpl</span>` : ''}</div><div><b>${esc(m.name)}</b><small>${esc(m.years) || 'Vuosi puuttuu'}</small><strong>${price(m)}</strong></div></button>`;
 const line = (m, end, attr = `data-open="${esc(m.id)}"`) => `<button class="line" ${attr}><span class="thumb">${pic(m)}</span><span><b>${esc(m.name)}${m.qty > 1 ? ` (${m.qty} kpl)` : ''}</b><small>${esc([m.years, m.color].filter(Boolean).join(', ')) || 'Ei lisätietoja'}</small></span>${end}</button>`;
-const tag = own => own ? '<span class="tag have">Löytyy jo</span>' : '<span class="tag free">Ei ole</span>';
+const tag = own => own ? '<span class="tag have">Löytyy jo</span>' : '<span class="tag free">Ei löytynyt</span>';
 
 function verdict(c){
-  const own = c.owned || ownedBy(c);
+  const own = c.owned || ownedBy(c), near = own ? [] : nearOwn(c, $('sq').value);
   return own
-    ? `<div class="verdict have" role="alert"><span class="pic">${pic(own)}</span><h2>Löytyy jo kokoelmastasi!</h2><p>${esc(own.name)}, ${own.qty} kpl${own.sample ? ' (esimerkkimuki)' : ''}</p>${code && !own.codes.includes(code) ? `<button class="main" data-link="${esc(own.id)}">Tallenna viivakoodi tähän mukiin</button>` : ''}<button class="alt" data-open="${esc(own.id)}">Katso omaa mukiasi</button></div>`
-    : `<div class="verdict free"><span class="pic">${pic(c)}</span><h2>Ei ole kokoelmassasi</h2><p>${esc(c.name)}, ${price(c)}</p><button class="main" data-addcat="${esc(c.id)}">Lisää kokoelmaan</button></div>`;
+    ? `<div class="verdict have" role="alert"><span class="pic">${pic(own)}</span><h2>Sinulla on jo tämä</h2><p>${esc(own.name)}, ${own.qty} kpl${own.sample ? ' (esimerkkimuki)' : ''}</p>${code && !own.codes.includes(code) ? `<button class="main" data-link="${esc(own.id)}">Tallenna viivakoodi tähän mukiin</button>` : ''}<button class="alt" data-open="${esc(own.id)}">Katso omaa mukiasi</button></div>`
+    : near.length ? `<div class="verdict maybe"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${esc(c.name)}, ${price(c)}. Tarkista vielä omat mukisi alta.</p></div>
+      <div class="box"><b>Onko se jokin näistä?</b>${near.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}</div><button class="alt" data-addcat="${esc(c.id)}">Ei ole, lisää kokoelmaan</button>`
+    : `<div class="verdict free"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${esc(c.name)}, ${price(c)}</p><button class="main" data-addcat="${esc(c.id)}">Lisää kokoelmaan</button></div>`;
 }
 /* Tuntematon koodi ei tarkoita, ettei mukia ole: koodi vain puuttuu mukin tiedoista. */
 const unknownCode = c => `<div class="box"><h2 style="font-size:20px">Viivakoodi ei ole vielä tuttu</h2><p>Koodia ${c} ei ole tallennettu yhteenkään mukiisi. Muki voi silti olla kokoelmassasi, joten hae se vielä nimellä. Voit samalla tallentaa koodin mukiin.</p></div>`;
 function renderShop(){
   const out = $('shopout'), q = $('sq').value.trim(), typed = /^[\d\s-]{8,}$/.test(q);
+  /* Kun vastaus on näkyvissä, skannauspainikkeet eivät kilpaile sen kanssa huomiosta */
+  for (const id of ['b-code', 'b-scan']) $(id).className = q || chosen || scan || code ? 'alt' : 'main';
   if (!chosen && !scan && typed) {
     const c = normCode(q), own = byCode(c);
     out.innerHTML = own ? verdict({...own, owned:own}) : c ? unknownCode(c) + `<button class="main" data-usecode="${c}">Hae muki nimellä</button><button class="alt" data-addcode="${c}">Lisää uutena mukina</button>` : '<p class="hint">Viivakoodissa on 8, 12 tai 13 numeroa. Tarkista, että kaikki numerot ovat oikein.</p>';
@@ -436,11 +472,13 @@ function renderShop(){
   }
   if (!q && code) { out.innerHTML = unknownCode(code) + `<button class="alt" data-addcode="${code}">Lisää uutena mukina</button>`; return; }
   if (!q) { out.innerHTML = `<p class="hint">Haku käy läpi oman kokoelmasi ja sovelluksen ${MUG_CATALOG_DB.length} mukin luettelon.</p>`; return; }
-  const mine = db.mugs.filter(m => matches(m, q)), rest = MUG_CATALOG_DB.filter(c => !ownedBy(c) && matches(c, q));
+  const find = f => [db.mugs.filter(m => f(m, q)), MUG_CATALOG_DB.filter(c => !ownedBy(c) && f(c, q))];
+  let [mine, rest] = find(matches); const typo = !mine.length && !rest.length;
+  if (typo) [mine, rest] = find(fuzzyMatches);
   if (!mine.length && !rest.length) { out.innerHTML = `<div class="box"><h2 style="font-size:20px">Kokoelmastasi ei löytynyt osumaa</h2><p>Mukia ”${esc(q)}” ei ole myöskään luettelossa. Tarkista kirjoitusasu tai kokeile hahmon nimeä.</p></div><button class="alt" data-addname>Lisää se uutena mukina</button>`; return; }
-  out.innerHTML = mine.length + rest.length === 1 ? verdict(mine[0] ? {...mine[0], owned:mine[0]} : rest[0])
-    : (mine.length ? `<div class="alert" role="alert">${mine.length === 1 ? 'Kokoelmastasi löytyy jo 1 osuma' : `Kokoelmastasi löytyy jo ${mine.length} osumaa`}</div>` : '')
-      + `<div>${mine.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}${rest.map(c => line(c, tag(false), `data-choose="${esc(c.id)}"`)).join('')}</div>`;
+  out.innerHTML = !typo && mine.length + rest.length === 1 ? verdict(mine[0] ? {...mine[0], owned:mine[0]} : rest[0])
+    : (typo ? `<p><b>Tarkoititko jotain näistä?</b> Haulla ”${esc(q)}” ei löytynyt tarkkaa osumaa.</p>` : '') + (mine.length ? `<div class="alert" role="alert">${mine.length === 1 ? 'Kokoelmastasi löytyy jo 1 osuma' : `Kokoelmastasi löytyy jo ${mine.length} osumaa`}</div>` : '')
+      + `<div>${mine.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}${rest.map(c => line(c, tag(false), `data-choose="${esc(c.id)}"`)).join('')}</div>` + (typo ? '<button class="alt" data-addname>Ei mikään näistä, lisää uutena</button>' : '');
 }
 async function startScan(photo){
   const s = scan = {photo, busy:true, hits:[]}; chosen = null; $('sq').value = ''; renderShop();
@@ -485,12 +523,12 @@ async function barcodeFromPhoto(src){
   return '';
 }
 function stopCamera(){ scanRun++; stream?.getTracks().forEach(t => t.stop()); stream = null; $('sc-video').srcObject = null; }
-function closeScanner(){ stopCamera(); $('scanner').hidden = true; $('sheet').inert = false; $('app').inert = !!sheet; if (scanOpener?.isConnected) scanOpener.focus({preventScroll:true}); }
+function closeScanner(){ stopCamera(); $('scanner').hidden = true; $('sheet').inert = false; $('app').inert = !!sheet; if (scanOpener?.isConnected) scanOpener.focus({preventScroll:true}); syncBack(); }
 function gotCode(c){ const cb = onCode; navigator.vibrate?.(60); closeScanner(); cb?.(c); }
 function openScanner(cb){
   onCode = cb; scanOpener = document.activeElement; $('sc-code').value = '';
   $('scanner').hidden = false; $('app').inert = $('sheet').inert = true; $('sc-title').focus({preventScroll:true});
-  startCamera();
+  syncBack(); startCamera();
 }
 async function startCamera(){
   stopCamera(); const run = scanRun, live = () => run === scanRun, msg = t => { if (live()) $('sc-msg').textContent = t; };
@@ -527,12 +565,29 @@ const CODE_HELP = 'Tarkista viivakoodi. Siinä on 8, 12 tai 13 numeroa.';
 
 /* ---------- Sivut: tiedot, lomake, asetukset ---------- */
 let sheet = null, draft = null, opener = null;
+const DF = ['name', 'years', 'color', 'char', 'min', 'max', 'qty', 'notes', 'paid', 'codes', 'cond'];
 function openSheet(kind, title, body, foot = ''){
   if (!sheet) opener = document.activeElement;
   sheet = kind; $('sh-title').textContent = title; $('sh-body').innerHTML = body; $('sh-foot').innerHTML = foot; $('sh-foot').hidden = !foot;
-  $('sheet').hidden = false; $('app').inert = true; $('sh-body').scrollTop = 0; $('sh-title').focus({preventScroll:true});
+  $('sheet').hidden = false; $('app').inert = true; $('sh-body').scrollTop = 0; $('sh-title').focus({preventScroll:true}); syncBack();
 }
-function closeSheet(){ sheet = draft = null; $('sheet').hidden = true; $('app').inert = false; if (opener?.isConnected) opener.focus({preventScroll:true}); }
+function closeSheet(){ sheet = draft = null; $('sheet').hidden = true; $('app').inert = false; if (opener?.isConnected) opener.focus({preventScroll:true}); syncBack(); }
+/* Täytettyä lomaketta ei suljeta kysymättä */
+const formState = () => JSON.stringify([draft.photo, $('d-sticker').checked, ...DF.map(k => $('d-' + k).value)]);
+function dismissSheet(){ if (draft && formState() !== draft.start) $('ask').showModal(); else closeSheet(); }
+/* Puhelimen paluupainike sulkee avoimen sivun eikä koko sovellusta: avoimella sivulla on oma merkintä selaimen historiassa */
+let marked = !!history.state?.mukimuisti, leaving = false;
+function syncBack(){
+  if (window.claude || leaving) return;
+  const open = !!sheet || !$('scanner').hidden;
+  if (open && !marked) { history.pushState({mukimuisti:true}, ''); marked = true; }
+  else if (!open && marked) { marked = false; leaving = true; history.back(); }
+}
+addEventListener('popstate', () => {
+  if (leaving) leaving = false;
+  else { marked = false; if ($('ask').open) $('ask').close(); else if (!$('scanner').hidden) closeScanner(); else if (sheet) dismissSheet(); }
+  syncBack();
+});
 function openMug(id){
   const m = db.mugs.find(x => x.id === id); if (!m) return;
   const url = priceUrl(m), rows = [['Hahmo', m.character], ['Julkaisuvuodet', m.years], ['Väri', cap(m.color)], ['Hinta-arvio', price(m) + (hasPrice(m) && m.priceYear ? ` (vuoden ${m.priceYear} arvio)` : '')], ['Hankintahinta', m.paid == null ? '' : nf(m.paid) + ' €' + (m.qty > 1 ? ' yhteensä' : '')], ['Määrä', m.qty + ' kpl'], ['Kunto', cap(condText(m))], ['Viivakoodi', m.codes.join(', ')], ['Muistiinpanot', m.notes]].filter(r => r[1]);
@@ -562,7 +617,7 @@ function openForm(m, editId = ''){
     <div class="codeline">${field('d-codes', 'Viivakoodi', codeList(m.codes).join(', '), 'inputmode="numeric" placeholder="Numerot viivojen alta"')}<button class="alt" data-scancode>${icon('code')}Skannaa</button></div>
     <label for="d-notes">Muistiinpanot<textarea id="d-notes" placeholder="Ostopaikka, pohjaleima, muuta muistettavaa">${esc(m.notes)}</textarea></label>`,
     `<button class="main" data-save>${editId ? 'Tallenna muutokset' : 'Tallenna kokoelmaan'}</button>`);
-  drawDraft();
+  drawDraft(); draft.start = formState();
 }
 function drawDraft(){
   const d = draft, color = $('d-color').value;
@@ -579,7 +634,7 @@ const draftCatalogId = () => { const n = norm($('d-name').value), c = MUG_CATALO
 const duplicate = () => { const n = norm($('d-name').value), id = draftCatalogId(); return n && db.mugs.find(m => m.id !== draft.editId && (id && m.catalogId === id || norm(m.name) === n)) || draftCodes().map(byCode).find(m => m && m.id !== draft.editId); };
 const draftCodes = () => codeList($('d-codes').value.split(/[,;]/));
 function suggest(){
-  const q = $('d-name').value, hit = q.trim().length > 1 && !lookup(q) ? MUG_CATALOG_DB.filter(c => matches(c, q)).slice(0, 4) : [];
+  const q = $('d-name').value, hit = q.trim().length > 1 && !lookup(q) ? search(MUG_CATALOG_DB, q).slice(0, 4) : [];
   $('d-sugg').innerHTML = hit.length ? `<div class="box"><b>Täytä tiedot luettelosta</b>${hit.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}</div>` : '';
 }
 function fill(c){
@@ -721,7 +776,8 @@ for (const s of document.querySelectorAll('[data-i]')) s.innerHTML = icon(s.data
 $('b-settings').innerHTML = icon('gear'); $('b-mail').innerHTML = icon('mail'); $('b-mail').onclick = openMail; $('b-value').onclick = openValue; $('b-close').innerHTML = icon('close');
 const go = v => { view = v; chosen = null; code = ''; if (v === 'shop') scan = null; $('scroller').scrollTop = 0; render(); };
 $('n-collection').onclick = () => go('collection'); $('n-shop').onclick = () => go('shop');
-$('b-add').onclick = () => openForm({}); $('b-settings').onclick = openSettings; $('b-close').onclick = closeSheet;
+$('b-add').onclick = () => openForm({}); $('b-settings').onclick = openSettings; $('b-close').onclick = dismissSheet;
+$('ask-stay').onclick = () => $('ask').close(); $('ask-drop').onclick = () => { $('ask').close(); closeSheet(); };
 $('b-clear').onclick = () => { const old = db.mugs; if (commit(old.filter(m => !m.sample))) toast('Esimerkit poistettu', () => commit([...db.mugs, ...old.filter(m => m.sample)])); };
 $('q').oninput = render; $('sq').oninput = () => { scan = chosen = null; renderShop(); };
 $('sort').onchange = e => { db.sort = e.target.value; save(); render(); };
@@ -763,13 +819,12 @@ document.addEventListener('click', e => {
 });
 $('sh-body').addEventListener('input', e => { if (!draft) return; if (e.target.id === 'd-name') suggest(); if (/d-(name|color|codes|cond)/.test(e.target.id)) drawDraft(); });
 $('sh-body').addEventListener('change', e => { if (draft && e.target.id === 'd-name') autofill(); });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('scanner').hidden) closeScanner(); else if (sheet) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || $('ask').open) return; if (!$('scanner').hidden) closeScanner(); else if (sheet) { e.preventDefault(); dismissSheet(); } });
 
-render();
+render(); syncBack();
 if (!save()) toast('Selain ei salli tallennusta. Muutokset eivät säily.');
 
 /* Keskeneräinen lomake säilyy, kun sivusta julkaistaan uusi versio */
-const DF = ['name', 'years', 'color', 'char', 'min', 'max', 'qty', 'notes', 'paid', 'codes', 'cond'];
 window.claude?.hot?.snapshot?.(() => ({view, draft:draft && {editId:draft.editId, base:draft.base, photo:draft.photo, v:DF.map(k => $('d-' + k).value), sticker:$('d-sticker').checked}}));
 window.claude?.hot?.ready?.(s => { if (!s?.view) return; go(s.view); if (s.draft) { openForm({...s.draft.base, photo:s.draft.photo}, s.draft.editId); DF.forEach((k, i) => $('d-' + k).value = s.draft.v[i]); $('d-sticker').checked = !!s.draft.sticker; drawDraft(); } });
 /* Aloitusnäyttö ja käyttö ilman verkkoa, kun sovellus on omalla sivullaan (manifest.webmanifest ja sw.js vieressä) */

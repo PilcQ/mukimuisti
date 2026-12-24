@@ -4,14 +4,14 @@ Muumimukien keräilijän muistiapu puhelimeen. Kaupassa näet heti, onko muki jo
 
 **Sovellus:** https://pilcq.github.io/mukimuisti/
 
-<img src="kuvat/kokoelma.png" width="260" alt="Kokoelma: seitsemän mukia ruudukkona ja koko kokoelman hintahaarukka"> <img src="kuvat/kauppatila.png" width="260" alt="Kauppatila: varoitus Löytyy jo kokoelmastasi!"> <img src="kuvat/arvo.png" width="260" alt="Kokoelman arvo: hintahaarukka, hankintahinnat ja arvokkaimmat mukit">
+<img src="kuvat/kokoelma.png" width="260" alt="Kokoelma: seitsemän mukia ruudukkona ja koko kokoelman hintahaarukka"> <img src="kuvat/kauppatila.png" width="260" alt="Kauppatila: vastaus Sinulla on jo tämä heti hakukentän alla"> <img src="kuvat/arvo.png" width="260" alt="Kokoelman arvo: hintahaarukka, hankintahinnat ja arvokkaimmat mukit">
 
 Kuvissa on esimerkkitietoja.
 
 ## Ominaisuudet
 
 - **Kokoelma** ruudukkona tai listana. Hae nimellä, värillä, hahmolla, vuodella tai viivakoodilla, ja suodata ja järjestä mukit.
-- **Kauppatila** kertoo, löytyykö muki jo kokoelmastasi. Hae kirjoittamalla, mukin kuvalla tai viivakoodilla.
+- **Kauppatila** kertoo, löytyykö muki jo kokoelmastasi. Hae kirjoittamalla, mukin kuvalla tai viivakoodilla. Haku sietää kirjoitusvirheitä ja näyttää saman hahmon omat mukisi, jos tarkkaa nimeä ei löydy.
 - **Viivakoodi** luetaan kameralla tai kuvasta, tai numerot voi kirjoittaa. Sovellus tunnistaa koodit, jotka olet tallentanut omiin mukeihisi. Luettelossa ei ole koodeja valmiina.
 - **Koko kokoelman hintahaarukka** näkyy yläreunassa. Napauta sitä, niin näet myös hankintahinnat ja arvokkaimmat mukit.
 - **Mukin tiedot:** kuva, julkaisuvuodet, väri, hahmo, hinta-arvio, hankintahinta, määrä, kunto, tarra, viivakoodi ja muistiinpanot. Vain nimi on pakollinen.
