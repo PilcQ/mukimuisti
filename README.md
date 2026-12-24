@@ -4,7 +4,7 @@ Muumimukien keräilijän muistiapu puhelimeen. Kaupassa näet heti, onko muki jo
 
 **Sovellus:** https://pilcq.github.io/mukimuisti/
 
-<img src="kuvat/kokoelma.png" width="260" alt="Kokoelma: seitsemän mukia ruudukkona ja koko kokoelman hintahaarukka"> <img src="kuvat/kauppatila.png" width="260" alt="Kauppatila: vastaus Sinulla on jo tämä heti hakukentän alla"> <img src="kuvat/arvo.png" width="260" alt="Kokoelman arvo: hintahaarukka, hankintahinnat ja arvokkaimmat mukit">
+<img src="kuvat/kokoelma.png" width="260" alt="Kokoelma: kuusi mukia ruudukkona ja koko kokoelman hintahaarukka"> <img src="kuvat/kauppatila.png" width="260" alt="Kauppatila: vastaus Sinulla on jo tämä heti hakukentän alla"> <img src="kuvat/arvo.png" width="260" alt="Kokoelman arvo: hintahaarukka, hankintahinnat ja arvokkaimmat mukit">
 
 Kuvissa on esimerkkitietoja.
 

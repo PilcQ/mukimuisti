@@ -39,18 +39,20 @@ svg{display:block}
 main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:44px;display:flex;flex-direction:column}main>*{flex:none}
 
 /* yläosa */
-.top{background:var(--top);padding:16px 18px 20px;border-radius:0 0 28px 28px}
+.top{background:var(--top);padding:6px 18px 14px;border-radius:0 0 28px 28px}
 .bar{display:flex;align-items:center;justify-content:space-between}
 .bar h1{font-size:22px}
 .icon{width:44px;padding:0;display:grid;place-items:center}
 .icon svg{width:24px;height:24px}
-.stats{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:8px}
-.stats .big{font-size:clamp(27px,8.4vw,33px);white-space:nowrap}
+.stats{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:4px 12px;margin-top:2px}
+.stats .big{font-size:clamp(24px,7.2vw,28px);white-space:nowrap}
 .stats button{margin:0 -10px 0 auto;padding:4px 10px;text-align:right;display:grid;justify-items:end}#s-label{text-decoration:underline;text-underline-offset:3px}
 .figure{background:var(--top);border-radius:22px;padding:16px 18px}.figure .big{font-size:36px}
 .stats span,.hint{font-size:14px;color:var(--soft)}
 .stats span{color:var(--ink)}
-.tools{padding:16px 18px 0;display:grid;gap:12px}
+.tools{padding:12px 18px 0;display:grid;gap:9px}
+.find{display:grid;grid-template-columns:1fr 50px;gap:10px}
+.find .icon{width:50px;height:50px;background:var(--fill);border-radius:16px}.find [aria-expanded=true]{background:var(--ink);color:var(--bg)}
 .search{display:flex;align-items:center;gap:10px;background:var(--fill);border-radius:16px;padding:0 14px}
 .search svg{width:20px;height:20px;flex:none}
 .search input{flex:1;border:0;background:none;height:50px;outline:0}
@@ -63,11 +65,11 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:44px;disp
 .seg button{min-height:40px;font-size:15px;font-weight:600;border-radius:11px}
 .seg [aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgb(0 40 50/.22)}
 select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 10px;max-width:170px;font-size:15px}
-.note{margin:14px 18px 0;background:var(--butter);border-radius:16px;padding:10px 6px 10px 14px;font-size:14px;display:flex;align-items:center;gap:4px}
+.note{justify-content:space-between;margin:12px 18px 0;background:var(--butter);border-radius:16px;padding:0 2px 0 14px;font-size:14px;display:flex;align-items:center;gap:4px}
 .note button{font-weight:600;flex:none;text-decoration:underline}
 
 /* hylly */
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 18px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:12px 18px 16px}
 .mug{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:0;background:var(--card);border:1.5px solid var(--line);border-radius:22px;overflow:hidden;width:100%}
 .stage{position:relative;height:132px;background:var(--fill);border-bottom:8px solid var(--shelf);display:flex;align-items:flex-end;justify-content:center}
 .stage svg{height:104px;width:auto}
@@ -180,14 +182,14 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
           <div class="bar"><h1>MukiMuisti</h1><span style="display:flex"><button class="icon" id="b-mail" aria-label="Lähetä mukilista sähköpostilla"></button><button class="icon" id="b-settings" aria-label="Asetukset ja varmuuskopio"></button></span></div>
           <div class="stats"><div><div class="big" id="s-count"></div><span>kokoelmassa</span></div><button id="b-value"><span class="big" id="s-value"></span><span id="s-label"></span></button></div>
         </div>
-        <div class="note" id="samplenote"><span>Mukana on esimerkkimukeja, joilla voit kokeilla sovellusta.</span><button id="b-clear">Poista ne</button></div>
+        <div class="note" id="samplenote"><span>Mukana on esimerkkimukeja.</span><button id="b-clear">Poista ne</button></div>
         <div class="tools">
-          <div class="search"><span data-i="search"></span><input id="q" type="search" placeholder="Hae nimellä, värillä tai vuodella" aria-label="Hae kokoelmasta" autocomplete="off"></div>
-          <div class="chips" id="chips"></div>
-          <div class="row">
+          <div class="find"><div class="search"><span data-i="search"></span><input id="q" type="search" placeholder="Nimi, väri tai vuosi" aria-label="Hae kokoelmasta" autocomplete="off"></div><button class="icon" id="b-view" aria-label="Järjestys ja näkymä" aria-expanded="false" aria-controls="viewrow"><span data-i="sort"></span></button></div>
+          <div class="row" id="viewrow" hidden>
             <div class="seg" id="seg"><button data-l="grid">Ruudukko</button><button data-l="list">Lista</button></div>
             <select id="sort" aria-label="Järjestys"><option value="new">Uusin lisäys</option><option value="name">Nimi A–Ö</option><option value="value">Arvokkain ensin</option><option value="year">Vanhin ensin</option></select>
           </div>
+          <div class="chips" id="chips"></div>
         </div>
         <div id="items"></div>
       </section>
@@ -341,6 +343,7 @@ const I = {
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>', plus:'<path d="M12 4.5v15M4.5 12h15"/>',
   cam:'<path d="M3.5 8h4l1.6-2.5h5.8L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
   shelf:'<path d="M3 11h18M3 20.500h18M6 5h6v6H6zM12 6.500h2v3h-2M13 14.500h5v6h-5z"/>', bag:'<path d="M5 8h14l1 12.500H4zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
+  sort:'<path d="M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"/>',
   down:'<path d="m6 9.500 6 6 6-6"/>',
   mail:'<path d="M3.500 6h17v12.500h-17zM4 6.500l8 6.500 8-6.500"/>',
   code:'<path d="M4 5v14M7.500 5v14M11 5v14M13.500 5v14M17 5v14M20 5v14"/>',
@@ -795,6 +798,7 @@ $('b-add').onclick = () => openForm({}); $('b-settings').onclick = openSettings;
 $('ask-stay').onclick = () => $('ask').close(); $('ask-drop').onclick = () => { $('ask').close(); closeSheet(); };
 $('b-clear').onclick = () => { const old = db.mugs; if (commit(old.filter(m => !m.sample))) toast('Esimerkit poistettu', () => commit([...db.mugs, ...old.filter(m => m.sample)])); };
 $('q').oninput = render; $('sq').oninput = () => { scan = chosen = null; renderShop(); };
+$('b-view').onclick = () => { const show = $('viewrow').hidden; $('viewrow').hidden = !show; $('b-view').setAttribute('aria-expanded', show); };
 $('sort').onchange = e => { db.sort = e.target.value; save(); render(); };
 $('b-scan').onclick = () => pick('f-cam', startScan); $('b-scangal').onclick = () => pick('f-gal', startScan);
 $('b-code').onclick = () => openScanner(useCode); $('sc-close').innerHTML = icon('close'); $('sc-close').onclick = closeScanner;
