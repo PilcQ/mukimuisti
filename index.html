@@ -88,6 +88,8 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 .line strong{font-size:15px;font-weight:600;white-space:nowrap}
 .thumb{width:44px;height:44px;border-radius:12px;background:var(--fill);overflow:hidden;display:grid;place-items:center}
 .thumb img{width:100%;height:100%;object-fit:cover}.thumb svg{width:34px}
+.cat{border-bottom:1.5px solid var(--line)}.cat .line{border:0;padding-bottom:0}.box .cat:last-child{border:0}
+.see{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;padding-right:16px}.cat .see{margin-left:56px}
 .empty{text-align:center;padding:34px 28px;display:grid;gap:10px;justify-items:center}
 .empty svg{height:110px}
 
@@ -460,7 +462,7 @@ const hitChars = h => charsOf({character:h.m.who || h.m.character || ''});
 function hitList(x, pickAttr, ownAttr){
   const names = new Map(x.hits.flatMap(h => (h.m.who || h.m.character || '').split(/,|\sja\s/).map(n => n.trim()).filter(n => n && n !== 'Talvimuki').map(n => [norm(n), n])));
   const who = names.has(x.who) ? x.who : '', list = x.hits.filter(h => !who || hitChars(h).includes(who)).slice(0, who ? 6 : 4);
-  return `<div>${list.map(h => line(h.m, tag(h.own || ownedBy(h.m)), h.own ? `${ownAttr}="${esc(h.m.id)}"` : `${pickAttr}="${esc(h.m.id)}"`)).join('')}</div>
+  return `<p class="hint">Katso kuva ja vertaa. Kuvissa kahva on oikealla, ja mukin toisella puolella on usein eri kuva.</p><div>${list.map(h => h.own ? line(h.m, tag(true), `${ownAttr}="${esc(h.m.id)}"`) : catLine(h.m, tag(ownedBy(h.m)), `${pickAttr}="${esc(h.m.id)}"`)).join('')}</div>
     <p id="who-label"><b>Puuttuuko oikea muki? Valitse hahmo:</b></p><div class="whos" role="group" aria-labelledby="who-label">${[...names].sort((a, b) => a[1].localeCompare(b[1], 'fi')).map(([k, n]) => `<button data-who="${esc(k)}" aria-pressed="${k === who}">${esc(n)}</button>`).join('')}</div>
     ${x.photos.length < 2 ? `<button class="alt" data-second>${icon('cam')}Tarkenna kuvalla toiselta puolelta</button>` : '<p class="hint">Vertailussa on kaksi kuvaa. Toista kuvaa ei tallenneta.</p>'}
     <p class="hint">Ehdotukset perustuvat vain väreihin, joten oikea muki voi puuttua. Varmista muki itse.</p>`;
@@ -722,13 +724,17 @@ const card = m => `<button class="mug" data-open="${esc(m.id)}"><div class="stag
 const line = (m, end, attr = `data-open="${esc(m.id)}"`) => `<button class="line" ${attr}><span class="thumb">${pic(m)}</span><span><b>${esc(m.name)}${m.qty > 1 ? ` (${m.qty} kpl)` : ''}</b><small>${esc([m.years, m.color].filter(Boolean).join(', ')) || 'Ei lisätietoja'}</small></span>${end}</button>`;
 const tag = own => own ? '<span class="tag have">Löytyy jo</span>' : '<span class="tag free">Ei löytynyt</span>';
 
+/* Luettelon mukin sivulla on tuotekuva. Linkki on oma kohteensa rivin vieressä, koska rivin napautus valitsee mukin. */
+const photoLink = c => c.url ? `<a class="see" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="Katso kuva: ${esc(c.name)}, avautuu uuteen välilehteen">Katso kuva</a>` : '';
+const catLine = (c, end, attr) => `<div class="cat">${line(c, end, attr)}${photoLink(c)}</div>`;
+
 function verdict(c){
   const own = c.owned || ownedBy(c), near = own ? [] : nearOwn(c, $('sq').value);
   return own
     ? `<div class="verdict have" role="alert"><span class="pic">${pic(own)}</span><h2>Sinulla on jo tämä</h2><p>${esc(own.name)}, ${own.qty} kpl${own.sample ? ' (esimerkkimuki)' : ''}</p>${code && !own.codes.includes(code) ? `<button class="main" data-link="${esc(own.id)}">Tallenna viivakoodi tähän mukiin</button>` : ''}<button class="alt" data-open="${esc(own.id)}">Katso omaa mukiasi</button></div>`
-    : near.length ? `<div class="verdict maybe"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${esc(c.name)}, ${price(c)}. Tarkista vielä omat mukisi alta.</p></div>
+    : near.length ? `<div class="verdict maybe"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${esc(c.name)}, ${price(c)}. Tarkista vielä omat mukisi alta.</p>${photoLink(c)}</div>
       <div class="box"><b>Onko se jokin näistä?</b>${near.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}</div><button class="alt" data-addcat="${esc(c.id)}">Ei ole, lisää kokoelmaan</button>`
-    : `<div class="verdict free"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${esc(c.name)}, ${price(c)}</p><button class="main" data-addcat="${esc(c.id)}">Lisää kokoelmaan</button></div>`;
+    : `<div class="verdict free"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${esc(c.name)}, ${price(c)}</p>${photoLink(c)}<button class="main" data-addcat="${esc(c.id)}">Lisää kokoelmaan</button></div>`;
 }
 /* Tuntematon koodi ei tarkoita, ettei mukia ole: koodi vain puuttuu mukin tiedoista. */
 const unknownCode = c => `<div class="box"><h2 style="font-size:20px">Viivakoodi ei ole vielä tuttu</h2><p>Koodia ${c} ei ole tallennettu yhteenkään mukiisi. Muki voi silti olla kokoelmassasi, joten hae se vielä nimellä. Voit samalla tallentaa koodin mukiin.</p></div>`;
@@ -755,7 +761,7 @@ function renderShop(){
   if (!mine.length && !rest.length) { out.innerHTML = `<div class="box"><h2 style="font-size:20px">Kokoelmastasi ei löytynyt osumaa</h2><p>Mukia ”${esc(q)}” ei ole myöskään luettelossa. Tarkista kirjoitusasu tai kokeile hahmon nimeä.</p></div><button class="alt" data-addname>Lisää se uutena mukina</button>`; return; }
   out.innerHTML = !typo && mine.length + rest.length === 1 ? verdict(mine[0] ? {...mine[0], owned:mine[0]} : rest[0])
     : (typo ? `<p><b>Tarkoititko jotain näistä?</b> Haulla ”${esc(q)}” ei löytynyt tarkkaa osumaa.</p>` : '') + (mine.length ? `<div class="alert" role="alert">${mine.length === 1 ? 'Kokoelmastasi löytyy jo 1 osuma' : `Kokoelmastasi löytyy jo ${mine.length} osumaa`}</div>` : '')
-      + `<div>${mine.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}${rest.map(c => line(c, tag(false), `data-choose="${esc(c.id)}"`)).join('')}</div>` + (typo ? '<button class="alt" data-addname>Ei mikään näistä, lisää uutena</button>' : '');
+      + `<div>${mine.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}${rest.map(c => catLine(c, tag(false), `data-choose="${esc(c.id)}"`)).join('')}</div>` + (typo ? '<button class="alt" data-addname>Ei mikään näistä, lisää uutena</button>' : '');
 }
 async function startScan(photo, second, who = ''){
   const s = scan = {photo, photos:second ? [photo, second] : [photo], busy:true, hits:[], who}; chosen = null; $('sq').value = ''; renderShop();
@@ -916,7 +922,7 @@ const duplicate = () => { const n = norm($('d-name').value), id = draftCatalogId
 const draftCodes = () => codeList($('d-codes').value.split(/[,;]/));
 function suggest(){
   const q = $('d-name').value, hit = q.trim().length > 1 && !lookup(q) ? search(MUG_CATALOG_DB, q).slice(0, 4) : [];
-  $('d-sugg').innerHTML = hit.length ? `<div class="box"><b>Täytä tiedot luettelosta</b>${hit.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}</div>` : '';
+  $('d-sugg').innerHTML = hit.length ? `<div class="box"><b>Täytä tiedot luettelosta</b>${hit.map(c => catLine(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}</div>` : '';
 }
 function fill(c){
   draft.base = {...draft.base, ...c, id:draft.base.id, catalogId:c.id};
