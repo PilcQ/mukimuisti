@@ -275,6 +275,7 @@ const MUG_CATALOG_DB = [
   {id:'tuutikki-violetti', name:'Tuutikki violetti', character:'Tuutikki', years:'2016–', color:'violetti', tint:'#8467b0', motif:'snow', min:5, max:15, slug:'tuutikki-violetti'},
   {id:'lumihevonen', name:'Lumihevonen', character:'Talvimuki', years:'2016', color:'', tint:'', motif:'snow', min:20, max:40, slug:'lumihevonen'},
   {id:'niiskuneiti-lila', name:'Niiskuneiti lila', character:'Niiskuneiti', years:'2020–', color:'lila', tint:'#b698d8', motif:'heart', min:5, max:15, slug:'niiskuneiti-lila'},
+  {id:'muumipappa-harmaa', name:'Muumipappa harmaa', character:'Muumipappa', years:'2023–', color:'harmaa', tint:'#9aa3ad', motif:'snow', min:15, max:25, slug:'muumipappa-harmaa'},
   {id:'pikku-myy-niitylla', name:'Pikku Myy niityllä', character:'Pikku Myy', years:'2022–', color:'', tint:'', motif:'flower', min:15, max:25, slug:'pikku-myy-niitylla'}
 ].map(m => ({...m, priceYear:2023, url:SRC + m.slug + '/'}));
 const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turkoosi','nipsu-ruskea','niiskuneiti-lila','muumipappa-purjehtii'];
@@ -284,29 +285,53 @@ const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turk
    kuvantunnistuspalvelu) oman palvelimen kautta ja palauttaa 2–3 mukin nimeä. API-avainta ei saa
    laittaa tähän tiedostoon. Nyt funktio vertaa vain kuvan värejä luetteloon, ja sovellus sanoo sen käyttäjälle. */
 async function recognizeMug(photo){
-  const img = await loadImage(photo), n = 36, c = document.createElement('canvas');
+  const img = await loadImage(photo), n = 48, c = document.createElement('canvas');
   c.width = c.height = n;
-  const x = c.getContext('2d'), s = Math.min(img.width, img.height) * .7;
+  const x = c.getContext('2d'), s = Math.min(img.width, img.height) * .8;
   x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
   x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n);
-  const d = x.getImageData(0, 0, n, n).data, px = [];
-  for (let i = 0; i < d.length; i += 4) px.push(lab(d[i], d[i+1], d[i+2]));
-  const scored = MUG_CATALOG_DB.filter(m => m.tint).map(m => {
-    const t = lab(...[1,3,5].map(i => parseInt(m.tint.slice(i, i+2), 16)));
-    return {name:m.name, s:px.reduce((a, p) => a + (.15 + Math.hypot(p[1], p[2]) / 60) * Math.exp(-((p[0]-t[0])**2 * .5 + (p[1]-t[1])**2 + (p[2]-t[2])**2) / 300), 0)};
-  }).sort((a, b) => b.s - a.s);
-  await new Promise(r => setTimeout(r, 900));
-  return scored.slice(0, 3).map(r => r.name);
+  return HUE_RANK.rank(x.getImageData(0, 0, n, n).data, n, MUG_CATALOG_DB).slice(0, 4).map(m => m.name);
 }
+/* VARIT:alku */
+/* Järjestää mukit sen mukaan, kuinka paljon kuvassa on mukin väriä. Ei sivun käsittelyä, testit: node --test. */
+const HUE_RANK = (() => {
+  function lab(r, g, b){
+    const f = v => (v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92, h = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+    r = f(r); g = f(g); b = f(b);
+    const X = h((.4124*r + .3576*g + .1805*b) / .95047), Y = h(.2126*r + .7152*g + .0722*b), Z = h((.0193*r + .1192*g + .9505*b) / 1.08883);
+    return [116*Y - 16, 500*(X - Y), 200*(Y - Z)];
+  }
+  /* Tumma tausta ja vaaleat hahmot eivät kerro mukin väristä. Käsi on yleensä reunassa ja ihon sävyinen,
+     joten keskusta painaa eniten ja ihon sävy vähän. Ruskea muki löytyy silti, kun se täyttää keskustan. */
+  function weight([L, a, b], dx, dy){
+    const chroma = Math.hypot(a, b), hue = Math.atan2(b, a) * 180 / Math.PI;
+    if (L < 20 || L > 80 && chroma < 8 || L > 72 && hue > 60 && hue < 110 && chroma < 45) return 0;
+    return Math.exp(-(dx*dx + dy*dy) / .5) * (chroma > 12 && hue > 15 && hue < 80 ? .3 : 1);
+  }
+  /* Lamppu värjää kuvan. Muumimukissa on aina valkoista posliinia, joten kuvan vaaleimmat kohdat näyttävät valon värin. */
+  function whiteGain(d, n){
+    const at = [...Array(n * n).keys()].map(i => i * 4), sum = i => d[i] + d[i+1] + d[i+2];
+    const top = at.sort((a, b) => sum(b) - sum(a)).slice(0, Math.ceil(n * n * .05));
+    const white = [0,1,2].map(k => top.reduce((t, i) => t + d[i+k], 0) / top.length), [L, a, b] = lab(...white);
+    return L > 65 && Math.hypot(a, b) < 40 ? white.map(v => Math.max(...white) / v) : [1, 1, 1];
+  }
+  function rank(d, n, mugs){
+    const px = [], gain = whiteGain(d, n);
+    for (let i = 0; i < n * n; i++) {
+      const p = lab(...gain.map((g, k) => Math.min(255, d[i*4+k] * g))), w = weight(p, (i % n + .5) / n * 2 - 1, (Math.floor(i / n) + .5) / n * 2 - 1);
+      if (w) px.push([p, w]);
+    }
+    return mugs.filter(m => m.tint).map(m => {
+      const t = lab(...[1,3,5].map(i => parseInt(m.tint.slice(i, i+2), 16)));
+      return {m, s:px.reduce((sum, [p, w]) => sum + w * Math.exp(-((p[0]-t[0])**2 * .35 + (p[1]-t[1])**2 + (p[2]-t[2])**2) / 300), 0)};
+    }).sort((a, b) => b.s - a.s).map(r => r.m);
+  }
+  return {rank, lab};
+})();
+/* VARIT:loppu */
 /* Vaihe 2: nimi tekoälyltä, tarkat tiedot paikallisesta tietokannasta */
 const lookup = name => MUG_CATALOG_DB.find(m => norm(m.name) === norm(name));
 const identify = async photo => (await recognizeMug(photo)).map(lookup).filter(Boolean);
-function lab(r, g, b){
-  const f = v => (v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92, h = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
-  r = f(r); g = f(g); b = f(b);
-  const X = h((.4124*r + .3576*g + .1805*b) / .95047), Y = h(.2126*r + .7152*g + .0722*b), Z = h((.0193*r + .1192*g + .9505*b) / 1.08883);
-  return [116*Y - 16, 500*(X - Y), 200*(Y - Z)];
-}
 
 /* ---------- Apurit ---------- */
 const $ = id => document.getElementById(id);
