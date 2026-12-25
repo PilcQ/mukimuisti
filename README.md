@@ -52,7 +52,8 @@ Avaa asetukset oikeasta yläkulmasta ja valitse **Kirjaudu Google-tilillä** jok
 ## Hyvä tietää
 
 - **Tietosuoja:** ilman kirjautumista mukit ja kuvat ovat vain omassa selaimessasi. Jos tyhjennät selaimen tiedot, kokoelma katoaa, joten ota varmuuskopio. Kirjautuneena ne tallentuvat myös tilillesi: [tietosuojaseloste](https://pilcq.github.io/mukimuisti/tietosuoja.html).
-- **Kuvasta sovellus ehdottaa vain samanvärisiä mukeja.** Se vertaa kuvaa luettelon väreihin ja omien mukiesi kuviin laitteessasi. Ehdotukset tarkentuvat, kun valitset mukin hahmon tai lisäät kuvan toiselta puolelta. Sovellus ei tunnista kuva-aihetta, joten tarkista ehdotus aina itse.
+- **Kuvasta sovellus ehdottaa vain samanvärisiä mukeja.** Se vertaa kuvaa luettelon väreihin ja omien mukiesi kuviin laitteessasi. Ehdotukset tarkentuvat, kun valitset mukin hahmon tai lisäät kuvan toiselta puolelta. Sovellus ei tunnista kuva-aihetta, joten tarkista ehdotus aina itse. Ehdotuksissa näkyy mukin tuotekuva, jotta voit verrata sitä omaasi.
+- **Tuotekuvat** haetaan [Muumimukit.comista](https://www.muumimukit.com/), kun ne näytetään. Ilman verkkoa näkyy piirretty muki.
 - **Uusi kokoelma alkaa tyhjänä.** Tyhjän hyllyn painike **Kokeile esimerkeillä** lisää kuusi esimerkkimukia, jotka voi poistaa yhdellä napautuksella.
 - **Hinta-arviot** ovat [Muumimukit.comin](https://www.muumimukit.com/) arvioita vuodelta 2023 ja suuntaa-antavia.
 
@@ -80,4 +81,4 @@ Löysitkö virheen tai puuttuuko jotain? [Kerro siitä GitHubissa](https://githu
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/pilcq)
 
-Epävirallinen [Kulppa Labsin](https://www.kulppalabs.fi/) harrasteprojekti. Ei yhteyttä Moomin Charactersiin eikä Arabiaan. Repositoriossa ei ole virallisia Muumi-kuvituksia.
+Epävirallinen [Kulppa Labsin](https://www.kulppalabs.fi/) harrasteprojekti. Ei yhteyttä Moomin Charactersiin eikä Arabiaan. Repositoriossa ei ole virallisia Muumi-kuvituksia. Tuotekuvien oikeudet kuuluvat niiden omistajille.

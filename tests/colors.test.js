@@ -37,3 +37,32 @@ test('kaksi kuvaa lasketaan yhteen', () => {
 test('kokonaan musta kuva ei kaada vertailua', () => {
   assert.equal(rank(new Uint8ClampedArray(N * N * 4)).length, mugs.length);
 });
+test('jokaisella luettelon mukilla on tuotekuva', () => {
+  for (const m of mugs) assert.match(m.img, /^wp-content\/uploads\/\d{4}\/\d\d\/[\w.-]+\.(jpe?g|png|webp)$/, m.name);
+});
+test('iso valkoinen hahmo ja puhelimen kylläiset värit eivät peitä mukin pohjaväriä', () => {
+  /* Oikea puhelinkuva Muumimamma aprikoosi -mukista toiselta puolelta, 16 × 16 väriruutua (#rgb) */
+  const px = `
+    e90e90f90fa0fa0fa0fa0cb9edbedba85e90e90d80c80a60
+    e90e90f90fa0fa0fa0fa0edbedbedbedbe91e90d80c70a60
+    e90e90876fa0fa1fa1fa2cb9edbedbedbba7e90d80c80960
+    e90ea1864d92fa0fa1ea2fdcedbedbedbdcae91d80c70850
+    e80ea0a97c93fa0fa0b83dbaedbedbedbecbb84d80c70850
+    e91e91952b72fb1c92ecbfdcedbedbedbecbca8d80c70640
+    e92d92dcbedbc93edbfdcedbedbedbedbecadcad80c70530
+    d81e92964976b97fecfdcedbba8edbedbecadcab85c70420
+    d81d82976976b97ecbfecedbedbedbedbecadcaca9c70310
+    d83da7b86b95974a87da4fb2edbedbecbdcadcacb9b70a54
+    d74b84a86a97a87a87fecedbedbedbecadbab98932a61a43
+    d97ca8942952952952a97edbedbdcadcab98a55743961733
+    ca9775b98964853976ca9754ba9b98b98a87a76a98951211
+    a43b73776665665564464b21b98b21933543ba8976850b65
+    b54c71553553652762731854921866932987665754741843
+    a53b61753b71a71852810632611522875654543643431000`.replace(/\s/g, ''), m = mugs.find(x => x.id === 'muumimamma-aprikoosi'), d = new Uint8ClampedArray(N * N * 4);
+  for (let i = 0; i < N * N; i++) {
+    const at = (Math.floor(i / N / 3) * 16 + Math.floor(i % N / 3)) * 3;
+    for (let k = 0; k < 3; k++) d[i*4+k] = parseInt(px[at+k], 16) * 17;
+    d[i*4+3] = 255;
+  }
+  const at = rank(d).indexOf(m); assert.ok(at < 4, `sija ${at + 1}`);
+});
