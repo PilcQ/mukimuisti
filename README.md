@@ -52,7 +52,7 @@ Avaa asetukset oikeasta yläkulmasta ja valitse **Kirjaudu Google-tilillä** jok
 ## Hyvä tietää
 
 - **Tietosuoja:** ilman kirjautumista mukit ja kuvat ovat vain omassa selaimessasi. Jos tyhjennät selaimen tiedot, kokoelma katoaa, joten ota varmuuskopio. Kirjautuneena ne tallentuvat myös tilillesi: [tietosuojaseloste](https://pilcq.github.io/mukimuisti/tietosuoja.html).
-- **Kuvasta sovellus ehdottaa vain samanvärisiä mukeja.** Se vertaa kuvaa luettelon väreihin ja omien mukiesi kuviin laitteessasi. Ehdotukset tarkentuvat, kun valitset mukin hahmon tai lisäät kuvan toiselta puolelta. Sovellus ei tunnista kuva-aihetta, joten tarkista ehdotus aina itse.
+- **Kuvasta sovellus ehdottaa vain samanvärisiä mukeja.** Se vertaa kuvaa luettelon väreihin ja omien mukiesi kuviin laitteessasi. Ehdotukset tarkentuvat, kun valitset mukin hahmon tai lisäät kuvan toiselta puolelta. Sovellus ei tunnista kuva-aihetta, joten tarkista ehdotus aina itse. **Katso kuva** avaa mukin sivun Muumimukit.comissa.
 - **Uusi kokoelma alkaa tyhjänä.** Tyhjän hyllyn painike **Kokeile esimerkeillä** lisää kuusi esimerkkimukia, jotka voi poistaa yhdellä napautuksella.
 - **Hinta-arviot** ovat [Muumimukit.comin](https://www.muumimukit.com/) arvioita vuodelta 2023 ja suuntaa-antavia.
 
