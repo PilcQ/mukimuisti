@@ -61,7 +61,9 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:44px;disp
 .search:focus-within{outline:3px solid var(--hot);outline-offset:1px}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding:3px 18px}
 .chips button{flex:none;background:var(--fill);font-size:15px;font-weight:500;border-radius:22px}
-.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips [aria-pressed=true],.whos [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.whos{display:flex;flex-wrap:wrap;gap:8px}
+.whos button{background:var(--fill);font-size:15px;font-weight:500;border-radius:22px}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .seg{display:flex;background:var(--fill);border-radius:14px;padding:3px}
 .seg button{min-height:40px;font-size:15px;font-weight:600;border-radius:11px}
@@ -166,7 +168,7 @@ label input,label textarea{font-weight:400;font-size:16px;border:1.5px solid var
 label select{max-width:none;width:100%;height:50px;font-weight:400;font-size:16px;border:1.5px solid var(--line);background:var(--card);padding:0 12px}
 textarea{min-height:84px;resize:vertical}
 .box{background:var(--fill);border-radius:20px;padding:14px;display:grid;gap:4px}
-.box .line:last-child{border:0}.box .alt{background:var(--card)}
+.box .line:last-child{border:0}.box .alt,.box .whos button:not([aria-pressed=true]){background:var(--card)}
 .alert{background:var(--warn);color:var(--warnink);border-radius:18px;padding:12px 14px;font-weight:600}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 18px}
 dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
@@ -250,62 +252,154 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
 {
 /* ---------- Paikallinen mukitietokanta ----------
    Vain faktatietoja. Hinnat: Muumimukit.comin hinta-arviot, jotka sivusto on merkinnyt vuodelle 2023.
-   color "" = väriä ei ole vahvistettu. tint ja motif ovat vain tämän sovelluksen omaa paikkamerkkiä varten. */
+   colors = mukin rungon värit ja niiden osuudet prosentteina, mitattu tuotekuvista. who = kuvan hahmot, jos character ei kerro niitä.
+   tint ja motif ovat tämän sovelluksen omaa paikkamerkkiä varten. */
 const SRC = 'https://www.muumimukit.com/';
 const MUG_CATALOG_DB = [
-  {id:'rakkaus', name:'Rakkaus', character:'Muumipeikko ja Niiskuneiti', years:'1996–', color:'', tint:'', motif:'heart', min:5, max:15, slug:'rakkaus'},
-  {id:'pikku-myy-liukumaessa', name:'Pikku Myy liukumäessä', character:'Pikku Myy', years:'1999–2007, 2011', color:'tummanvihreä', tint:'#3f7a5c', motif:'snow', min:50, max:90, slug:'pikku-myy-liukumaessa'},
-  {id:'muumipeikko-jaalla', name:'Muumipeikko jäällä', character:'Muumipeikko', years:'1999–2012', color:'sininen', tint:'#5b93cf', motif:'snow', min:40, max:55, slug:'muumipeikko-jaalla'},
-  {id:'haisuli', name:'Haisuli', character:'Haisuli', years:'2001–2021', color:'harmaa', tint:'#a3a8ae', motif:'star', min:10, max:20, slug:'haisuli'},
-  {id:'nuuskamuikkunen-sininen', name:'Nuuskamuikkunen vaaleansininen', character:'Nuuskamuikkunen', years:'2002–2014', color:'vaaleansininen', tint:'#a9d3ea', motif:'leaf', min:20, max:35, slug:'nuuskamuikkunen'},
-  {id:'nipsu-ruskea', name:'Nipsu ruskea', character:'Nipsu', years:'2002–2008', color:'ruskea', tint:'#a0714f', motif:'star', min:60, max:200, slug:'nipsu'},
-  {id:'hemuli-2004', name:'Hemuli', character:'Hemuli', years:'2004–2013', color:'', tint:'', motif:'flower', min:50, max:75, slug:'hemuli'},
-  {id:'vilijonkka-2004', name:'Vilijonkka', character:'Vilijonkka', years:'2004–2013', color:'', tint:'', motif:'drop', min:50, max:75, slug:'vilijonkka'},
-  {id:'morko', name:'Mörkö', character:'Mörkö', years:'2005–', color:'tummansininen', tint:'#34508a', motif:'moon', min:5, max:15, slug:'morko'},
-  {id:'tuutikki-sininen', name:'Tuutikki sininen', character:'Tuutikki', years:'2006–2015', color:'sininen', tint:'#6fa9da', motif:'snow', min:20, max:35, slug:'tuutikki'},
-  {id:'mymmeli', name:'Mymmeli', character:'Mymmeli', years:'2008–', color:'lila', tint:'#c5a8de', motif:'flower', min:5, max:15, slug:'mymmeli'},
-  {id:'nipsu-turkoosi', name:'Nipsu turkoosi', character:'Nipsu', years:'2008–', color:'turkoosi', tint:'#45b0b0', motif:'star', min:5, max:15, slug:'nipsu-turkoosi'},
-  {id:'talvinuotio', name:'Talvinuotio', character:'Talvimuki', years:'2008', color:'', tint:'', motif:'snow', min:50, max:75, slug:'talvinuotio'},
-  {id:'hosuli', name:'Hosuli', character:'Hosuli', years:'2010–2019', color:'violetti', tint:'#9576bf', motif:'star', min:15, max:25, slug:'hosuli'},
-  {id:'muumipeikko-turkoosi', name:'Muumipeikko turkoosi', character:'Muumipeikko', years:'2013–2018', color:'turkoosi', tint:'#66c6c1', motif:'sun', min:15, max:25, slug:'muumipeikko'},
-  {id:'niiskuneiti-vaaleanpunainen', name:'Niiskuneiti vaaleanpunainen', character:'Niiskuneiti', years:'2013–2019', color:'vaaleanpunainen', tint:'#f3b9c8', motif:'heart', min:15, max:25, slug:'niiskuneiti-vaaleanpunainen'},
-  {id:'muumipappa-purjehtii', name:'Muumipappa purjehtii', character:'Muumipappa', years:'2014–2022', color:'tummansininen', tint:'#2f4a7c', motif:'sail', min:10, max:20, slug:'muumipappa-purjehtii'},
-  {id:'nuuskamuikkunen-vihrea', name:'Nuuskamuikkunen vihreä', character:'Nuuskamuikkunen', years:'2015–', color:'vihreä', tint:'#a5cf8b', motif:'leaf', min:5, max:15, slug:'nuuskamuikkunen-vihrea'},
-  {id:'pikku-myy-punainen', name:'Pikku Myy punainen', character:'Pikku Myy', years:'2015–2021', color:'punainen', tint:'#dc5048', motif:'flower', min:10, max:20, slug:'pikku-myy-punainen'},
-  {id:'tuutikki-violetti', name:'Tuutikki violetti', character:'Tuutikki', years:'2016–', color:'violetti', tint:'#8467b0', motif:'snow', min:5, max:15, slug:'tuutikki-violetti'},
-  {id:'lumihevonen', name:'Lumihevonen', character:'Talvimuki', years:'2016', color:'', tint:'', motif:'snow', min:20, max:40, slug:'lumihevonen'},
-  {id:'niiskuneiti-lila', name:'Niiskuneiti lila', character:'Niiskuneiti', years:'2020–', color:'lila', tint:'#b698d8', motif:'heart', min:5, max:15, slug:'niiskuneiti-lila'},
-  {id:'pikku-myy-niitylla', name:'Pikku Myy niityllä', character:'Pikku Myy', years:'2022–', color:'', tint:'', motif:'flower', min:15, max:25, slug:'pikku-myy-niitylla'}
+  {id:'rakkaus', name:'Rakkaus', character:'Muumipeikko ja Niiskuneiti', years:'1996–', color:'vaaleanpunainen', tint:'#dccaca', motif:'heart', min:5, max:15, slug:'rakkaus',
+   colors:'e9e9e4:29 ddcbcc:17 c5aaae:14 796d6e:12 a58c8e:12 a59c9d:11 4a4041:5'},
+  {id:'pikku-myy-liukumaessa', name:'Pikku Myy liukumäessä', character:'Pikku Myy', years:'1999–2007, 2011', color:'tummanvihreä', tint:'#01884e', motif:'snow', min:50, max:90, slug:'pikku-myy-liukumaessa',
+   colors:'01884e:38 d5d6d1:22 31302d:13 02633b:13 989792:10'},
+  {id:'muumipeikko-jaalla', name:'Muumipeikko jäällä', character:'Muumipeikko', years:'1999–2012', color:'sininen', tint:'#2b56bd', motif:'snow', min:40, max:55, slug:'muumipeikko-jaalla',
+   colors:'e9e9e7:59 b0afac:12 2b56bd:11 676664:9 223583:5 2b396b:3'},
+  {id:'haisuli', name:'Haisuli', character:'Haisuli', years:'2001–2021', color:'harmaa', tint:'#959a9f', motif:'star', min:10, max:20, slug:'haisuli',
+   colors:'1c1b1c:22 aeb3b8:20 959a9f:15 7b7f84:15 5f6266:14 3a3b3e:9 f2f1ef:6'},
+  {id:'nuuskamuikkunen-sininen', name:'Nuuskamuikkunen vaaleansininen', character:'Nuuskamuikkunen', years:'2002–2014', color:'vaaleansininen', tint:'#7db9e2', motif:'leaf', min:20, max:35, slug:'nuuskamuikkunen',
+   colors:'7db9e2:37 4a83b8:19 4ea36c:18 e6e7e6:10 37494f:9 366a4e:6'},
+  {id:'nipsu-ruskea', name:'Nipsu ruskea', character:'Nipsu', years:'2002–2008', color:'ruskea', tint:'#714229', motif:'star', min:60, max:200, slug:'nipsu',
+   colors:'714229:33 543424:19 835b44:14 e5ccaf:12 8e7b6b:9 d7b995:8 fbfcfb:4'},
+  {id:'hemuli-2004', name:'Hemuli', character:'Hemuli', years:'2004–2013', color:'violetti', tint:'#b8a8c2', motif:'flower', min:50, max:75, slug:'hemuli',
+   colors:'b8a8c2:33 846fa6:25 705c77:12 c4b3a0:8 fcfcfc:8 302633:7 756965:7'},
+  {id:'vilijonkka-2004', name:'Vilijonkka', character:'Vilijonkka', years:'2004–2013', color:'beige', tint:'#d8ccba', motif:'drop', min:50, max:75, slug:'vilijonkka',
+   colors:'d8ccba:54 a39685:16 61534b:10 9e2d28:8 742322:8'},
+  {id:'morko', name:'Mörkö', character:'Mörkö', years:'2005–', color:'tummansininen', tint:'#26336a', motif:'moon', min:5, max:15, slug:'morko',
+   colors:'b0b0b2:25 2b2b27:22 626260:20 2f324a:17 142058:9 fdfdfb:6'},
+  {id:'tuutikki-sininen', name:'Tuutikki sininen', character:'Tuutikki', years:'2006–2015', color:'sininen', tint:'#3f5db8', motif:'snow', min:20, max:35, slug:'tuutikki',
+   colors:'3f5db8:44 eae8e5:20 45619c:13 908e81:8 42526a:7 e8b3a9:7'},
+  {id:'mymmeli', name:'Mymmeli', character:'Mymmeli', years:'2008–', color:'pinkki', tint:'#d56591', motif:'flower', min:5, max:15, slug:'mymmeli',
+   colors:'d56591:35 b14769:21 edd6d5:18 81394d:10 a0898b:9 3b3832:5 905638:3'},
+  {id:'nipsu-turkoosi', name:'Nipsu turkoosi', character:'Nipsu', years:'2008–', color:'turkoosi', tint:'#9fcbc6', motif:'star', min:5, max:15, slug:'nipsu-turkoosi',
+   colors:'9fcbc6:43 7db5ad:25 bc9a74:11 756045:6 ffffff:6 bbbdb7:5 606b5b:4'},
+  {id:'talvinuotio', name:'Talvinuotio', character:'Talvimuki', years:'2008', color:'sininen', tint:'#3f74b0', motif:'snow', min:50, max:75, slug:'talvinuotio', who:'Muumipeikko ja Niiskuneiti',
+   colors:'9cd2f2:26 013c93:23 dee1e0:21 4f6979:13 1c5187:12 d2cb83:3'},
+  {id:'hosuli', name:'Hosuli', character:'Hosuli', years:'2010–2019', color:'violetti', tint:'#655fa5', motif:'star', min:15, max:25, slug:'hosuli',
+   colors:'655fa5:34 3d385c:19 dc7e39:17 e2ded9:13 895239:7 dc4942:6 d2b94b:4'},
+  {id:'muumipeikko-turkoosi', name:'Muumipeikko turkoosi', character:'Muumipeikko', years:'2013–2018', color:'turkoosi', tint:'#60aeb3', motif:'sun', min:15, max:25, slug:'muumipeikko',
+   colors:'60aeb3:55 f2f3f0:26 7e8889:8 e6a817:5 2e3e3f:3'},
+  {id:'niiskuneiti-vaaleanpunainen', name:'Niiskuneiti vaaleanpunainen', character:'Niiskuneiti', years:'2013–2019', color:'vaaleanpunainen', tint:'#e7a9b2', motif:'heart', min:15, max:25, slug:'niiskuneiti-vaaleanpunainen',
+   colors:'e7a9b2:37 b88b92:27 eeeeed:23 8a7c7c:9 5a3243:3'},
+  {id:'muumipappa-purjehtii', name:'Muumipappa purjehtii', character:'Muumipappa', years:'2014–2022', color:'tummansininen', tint:'#1f3a75', motif:'sail', min:10, max:20, slug:'muumipappa-purjehtii',
+   colors:'ebeceb:32 031e5e:24 d69367:14 8e593c:10 948a8c:9 3c4767:8 171211:4'},
+  {id:'nuuskamuikkunen-vihrea', name:'Nuuskamuikkunen vihreä', character:'Nuuskamuikkunen', years:'2015–', color:'vihreä', tint:'#a4d8ab', motif:'leaf', min:5, max:15, slug:'nuuskamuikkunen-vihrea',
+   colors:'a4d8ab:46 0d7206:15 629b6f:13 597064:13 dfe8dd:11'},
+  {id:'pikku-myy-punainen', name:'Pikku Myy punainen', character:'Pikku Myy', years:'2015–2021', color:'punainen', tint:'#dc0109', motif:'flower', min:10, max:20, slug:'pikku-myy-punainen',
+   colors:'dc0109:47 e9eae6:18 9a0e17:13 23201e:10 94837e:8'},
+  {id:'tuutikki-violetti', name:'Tuutikki violetti', character:'Tuutikki', years:'2016–', color:'violetti', tint:'#c9bfcb', motif:'snow', min:5, max:15, slug:'tuutikki-violetti', who:'Tuutikki ja Pikku Myy',
+   colors:'d4c9ce:44 878997:24 1f1e1f:15 475f78:6 6d5f41:5 ab9451:4 9b615a:3'},
+  {id:'lumihevonen', name:'Lumihevonen', character:'Talvimuki', years:'2016', color:'valkoinen', tint:'#e4e6e6', motif:'snow', min:20, max:40, slug:'lumihevonen', who:'Muumipeikko',
+   colors:'ecece9:43 c8caca:19 9a9b9b:17 656668:9 728692:7 161717:4'},
+  {id:'niiskuneiti-lila', name:'Niiskuneiti lila', character:'Niiskuneiti', years:'2020–', color:'lila', tint:'#b689c3', motif:'heart', min:5, max:15, slug:'niiskuneiti-lila',
+   colors:'b689c3:51 f0efef:26 b2a2b3:11 6b596a:8'},
+  {id:'muumipappa-harmaa', name:'Muumipappa harmaa', character:'Muumipappa', years:'2023–', color:'harmaa', tint:'#8f9ea9', motif:'snow', min:15, max:25, slug:'muumipappa-harmaa',
+   colors:'8f9ea9:16 e6e5de:13 0a0807:8 5c646a:8 8b8177:4 cbb298:2 8fa1af:19 e9e9e1:14 5e6a73:8 898077:4 0e0d0d:3 eccfab:2'},
+  {id:'pikku-myy-niitylla', name:'Pikku Myy niityllä', character:'Pikku Myy', years:'2022–', color:'valkoinen', tint:'#ecebea', motif:'flower', min:15, max:25, slug:'pikku-myy-niitylla',
+   colors:'ecebea:24 8f989d:9 3e8655:6 2a2b2d:5 eea94b:3 9f764f:2 e7e6e6:32 2e3c3a:6 51a86c:4 577c61:3 e4a057:2 d4aa7e:2'}
 ].map(m => ({...m, priceYear:2023, url:SRC + m.slug + '/'}));
 const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turkoosi','nipsu-ruskea','niiskuneiti-lila','muumipappa-purjehtii'];
 
 /* ---------- Väriehdotus ja paikka tulevalle kuvantunnistukselle ----------
-   Tuotannossa tämä funktio lähettää kuvan valitulle tekoälylle (esim. Gemini AI tai muu
-   kuvantunnistuspalvelu) oman palvelimen kautta ja palauttaa 2–3 mukin nimeä. API-avainta ei saa
-   laittaa tähän tiedostoon. Nyt funktio vertaa vain kuvan värejä luetteloon, ja sovellus sanoo sen käyttäjälle. */
-async function recognizeMug(photo){
-  const img = await loadImage(photo), n = 36, c = document.createElement('canvas');
+   Nyt sovellus vertaa kuvan värejä ja niiden osuuksia luetteloon ja omien mukien kuviin laitteessa, ja se sanoo
+   tämän käyttäjälle. Maksullisessa versiossa rankMugs voi kysyä tekoälyltä (esim. Gemini tai Claude) oman palvelimen
+   kautta. API-avainta ei saa laittaa tähän tiedostoon. */
+/* VARIT:alku */
+/* Ei sivun käsittelyä, testit: node --test. Paletti on lista [[L, a, b], osuus]. */
+const PALETTE = (() => {
+  const SPREAD = 120, BIN = 8, RED = .65;
+  function lab(r, g, b){
+    const f = v => (v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92, h = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+    r = f(r); g = f(g); b = f(b);
+    const X = h((.4124*r + .3576*g + .1805*b) / .95047), Y = h(.2126*r + .7152*g + .0722*b), Z = h((.0193*r + .1192*g + .9505*b) / 1.08883);
+    return [116*Y - 16, 500*(X - Y), 200*(Y - Z)];
+  }
+  /* Musta on yleensä taustaa, valkoista on joka mukissa ja ihon sävy voi olla kättä, joten ne kertovat vähemmän */
+  function colorWeight([L, a, b]){
+    const chroma = Math.hypot(a, b), hue = Math.atan2(b, a) * 180 / Math.PI;
+    return L < 15 ? 0 : L > 70 && chroma < 9 ? .35 : chroma > 12 && hue > 15 && hue < 80 ? .4 : 1;
+  }
+  const share = list => { const sum = list.reduce((t, p) => t + p[1], 0) || 1; return list.map(([c, w]) => [c, w / sum]); };
+  /* Lamppu värjää kuvan. Muumimukissa on aina valkoista posliinia, joten kuvan vaaleimmat kohdat näyttävät valon värin ja määrän. */
+  function light(d, n){
+    const at = [], sum = i => d[i] + d[i+1] + d[i+2];
+    for (let i = 0; i < n * n; i++) if (radius(i, n) < 1) at.push(i * 4);
+    const top = at.sort((a, b) => sum(b) - sum(a)).slice(0, Math.ceil(at.length * .05));
+    const white = [0,1,2].map(k => top.reduce((t, i) => t + d[i+k], 0) / top.length), [L, a, b] = lab(...white);
+    /* Lampun valossa punainen leikkautuu ensin eikä näy kuvassa täytenä. Arvioidaan se vihreästä ja sinisestä. */
+    if (white[0] > 235 && white[1] > white[2]) white[0] = Math.max(white[0], white[1] * (white[1] / white[2]) ** RED);
+    return L > 35 && Math.hypot(a, b) < 50 ? white.map(v => Math.min(3.5, 245 / v)) : [1, 1, 1];
+  }
+  const radius = (i, n) => ((i % n + .5) / n * 2 - 1) ** 2 + ((Math.floor(i / n) + .5) / n * 2 - 1) ** 2;
+  /* d = neliökuvan RGBA-arvot, sivu n. Keskusta painaa eniten, koska reunoilla on tausta ja käsi. */
+  function ofPhoto(d, n){
+    const gain = light(d, n), bins = new Map();
+    for (let i = 0; i < n * n; i++) {
+      const p = lab(...gain.map((g, k) => Math.min(255, d[i*4+k] * g))), w = colorWeight(p) * Math.exp(-radius(i, n) / .3);
+      if (!w) continue;
+      const key = p.map(v => Math.round(v / BIN)).join(), e = bins.get(key) || [[0, 0, 0], 0];
+      p.forEach((v, k) => { e[0][k] += v * w; }); e[1] += w; bins.set(key, e);
+    }
+    return share([...bins.values()].map(([c, w]) => [c.map(v => v / w), w]));
+  }
+  /* text = luettelon colors, esim. '8f9ea9:32 e6e5de:26' */
+  const ofText = text => share(text.split(' ').map(x => { const [hex, s] = x.split(':'), c = lab(...[0,2,4].map(i => parseInt(hex.slice(i, i+2), 16))); return [c, s * colorWeight(c)]; }).filter(p => p[1]));
+  const mix = list => list.flatMap(p => p.map(([c, w]) => [c, w / list.length]));
+  function overlap(P, Q, da = 0, db = 0){
+    let s = 0;
+    for (const [p, u] of P) for (const [q, v] of Q) s += u * v * Math.exp(-((p[0]-q[0])**2 * .35 + (p[1]+da-q[1])**2 + (p[2]+db-q[2])**2) / SPREAD);
+    return s;
+  }
+  const selves = new WeakMap(), self = P => { if (!selves.has(P)) selves.set(P, overlap(P, P)); return selves.get(P); };
+  /* 0–1. Valon väriä ei saa kuvasta tarkasti, joten pieni siirtymä sallitaan, mutta se laskee pisteitä. */
+  function likeness(P, Q){
+    let best = 0;
+    for (const da of [-6, 0, 6]) for (const db of [-7, 0, 7]) best = Math.max(best, overlap(P, Q, da, db) * Math.exp(-((da / 12) ** 2 + (db / 16) ** 2) * .6));
+    return best / (Math.sqrt(self(P) * self(Q)) || 1);
+  }
+  return {lab, ofPhoto, ofText, mix, likeness};
+})();
+/* VARIT:loppu */
+const paletteOf = async photo => {
+  const img = await loadImage(photo), n = 48, c = document.createElement('canvas');
   c.width = c.height = n;
-  const x = c.getContext('2d'), s = Math.min(img.width, img.height) * .7;
+  const x = c.getContext('2d'), s = Math.min(img.width, img.height) * .8;
   x.fillStyle = '#fff'; x.fillRect(0, 0, n, n);
   x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n);
-  const d = x.getImageData(0, 0, n, n).data, px = [];
-  for (let i = 0; i < d.length; i += 4) px.push(lab(d[i], d[i+1], d[i+2]));
-  const scored = MUG_CATALOG_DB.filter(m => m.tint).map(m => {
-    const t = lab(...[1,3,5].map(i => parseInt(m.tint.slice(i, i+2), 16)));
-    return {name:m.name, s:px.reduce((a, p) => a + (.15 + Math.hypot(p[1], p[2]) / 60) * Math.exp(-((p[0]-t[0])**2 * .5 + (p[1]-t[1])**2 + (p[2]-t[2])**2) / 300), 0)};
-  }).sort((a, b) => b.s - a.s);
-  await new Promise(r => setTimeout(r, 900));
-  return scored.slice(0, 3).map(r => r.name);
+  return PALETTE.ofPhoto(x.getImageData(0, 0, n, n).data, n);
+};
+const catalogPalettes = new Map(MUG_CATALOG_DB.map(m => [m.id, PALETTE.ofText(m.colors)]));
+let ownPalettes = new Map();   // kuva → paletti, jotta omat kuvat luetaan vain kerran
+/* Palauttaa kaikki ehdokkaat parhaasta alkaen: luettelon mukit ja ne omat kuvalliset mukit, joita luettelossa ei ole (own) */
+async function rankMugs(photos, skipId = ''){
+  const P = PALETTE.mix(await Promise.all(photos.map(paletteOf))), seen = new Map(), own = new Map(), extra = [];
+  for (const m of db.mugs) if (m.photo && !m.sample && m.id !== skipId) {
+    let q = ownPalettes.get(m.photo);
+    try { q ||= await paletteOf(m.photo); } catch (e) { continue; }   // rikkinäinen kuva ei saa estää muita
+    seen.set(m.photo, q);
+    const s = PALETTE.likeness(P, q) * .9, c = MUG_CATALOG_DB.find(c => ownedBy(c) === m);
+    if (c) own.set(c.id, s); else extra.push({m, own:true, s});
+  }
+  ownPalettes = seen;
+  return [...MUG_CATALOG_DB.map(m => ({m, own:false, s:Math.max(PALETTE.likeness(P, catalogPalettes.get(m.id)), own.get(m.id) || 0)})), ...extra].sort((a, b) => b.s - a.s);
 }
-/* Vaihe 2: nimi tekoälyltä, tarkat tiedot paikallisesta tietokannasta */
 const lookup = name => MUG_CATALOG_DB.find(m => norm(m.name) === norm(name));
-const identify = async photo => (await recognizeMug(photo)).map(lookup).filter(Boolean);
-function lab(r, g, b){
-  const f = v => (v /= 255) > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92, h = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
-  r = f(r); g = f(g); b = f(b);
-  const X = h((.4124*r + .3576*g + .1805*b) / .95047), Y = h(.2126*r + .7152*g + .0722*b), Z = h((.0193*r + .1192*g + .9505*b) / 1.08883);
-  return [116*Y - 16, 500*(X - Y), 200*(Y - Z)];
+/* Ehdotukset. x = {hits, who, photos}. Hahmon valinta rajaa listan, koska hahmon näkee mukista heti. */
+const hitChars = h => charsOf({character:h.m.who || h.m.character || ''});
+function hitList(x, pickAttr, ownAttr){
+  const names = new Map(x.hits.flatMap(h => (h.m.who || h.m.character || '').split(/,|\sja\s/).map(n => n.trim()).filter(n => n && n !== 'Talvimuki').map(n => [norm(n), n])));
+  const who = names.has(x.who) ? x.who : '', list = x.hits.filter(h => !who || hitChars(h).includes(who)).slice(0, who ? 6 : 4);
+  return `<div>${list.map(h => line(h.m, tag(h.own || ownedBy(h.m)), h.own ? `${ownAttr}="${esc(h.m.id)}"` : `${pickAttr}="${esc(h.m.id)}"`)).join('')}</div>
+    <p id="who-label"><b>Puuttuuko oikea muki? Valitse hahmo:</b></p><div class="whos" role="group" aria-labelledby="who-label">${[...names].sort((a, b) => a[1].localeCompare(b[1], 'fi')).map(([k, n]) => `<button data-who="${esc(k)}" aria-pressed="${k === who}">${esc(n)}</button>`).join('')}</div>
+    ${x.photos.length < 2 ? `<button class="alt" data-second>${icon('cam')}Tarkenna kuvalla toiselta puolelta</button>` : '<p class="hint">Vertailussa on kaksi kuvaa. Toista kuvaa ei tallenneta.</p>'}
+    <p class="hint">Ehdotukset perustuvat vain väreihin, joten oikea muki voi puuttua. Varmista muki itse.</p>`;
 }
 
 /* ---------- Apurit ---------- */
@@ -586,11 +680,11 @@ function renderShop(){
   if (chosen) { out.innerHTML = verdict(chosen) + `<button class="text" data-back>${scan ? 'Takaisin ehdotuksiin' : 'Takaisin hakuun'}</button>`; return; }
   if (scan) {
     out.innerHTML = scan.busy ? `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><p>Vertaillaan värejä…</p>`
-      : `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><h2 style="font-size:20px">Samanvärisiä mukeja</h2><div>${scan.hits.map(c => line(c, tag(ownedBy(c)), `data-choose="${esc(c.id)}"`)).join('')}</div><p class="hint">Ehdotukset perustuvat vain kuvan väreihin, joten oikea muki voi puuttua. Varmista muki itse.</p><button class="text" data-endscan>Ei mikään näistä, haen nimellä</button>`;
+      : `<div class="photo"><img src="${esc(scan.photo)}" alt="Skannattu kuva"></div><h2 style="font-size:20px">Samanvärisiä mukeja</h2>${hitList(scan, 'data-choose', 'data-own')}<button class="text" data-endscan>Ei mikään näistä, haen nimellä</button>`;
     return;
   }
   if (!q && code) { out.innerHTML = unknownCode(code) + `<button class="alt" data-addcode="${code}">Lisää uutena mukina</button>`; return; }
-  if (!q) { out.innerHTML = `<p class="hint">Haku käy läpi oman kokoelmasi ja sovelluksen ${MUG_CATALOG_DB.length} mukin luettelon. Kuvasta sovellus etsii vain samanvärisiä mukeja.</p>`; return; }
+  if (!q) { out.innerHTML = `<p class="hint">Haku käy läpi oman kokoelmasi ja sovelluksen ${MUG_CATALOG_DB.length} mukin luettelon. Kuvasta sovellus etsii mukeja, joissa on samat värit.</p>`; return; }
   const find = f => [db.mugs.filter(m => f(m, q)), MUG_CATALOG_DB.filter(c => !ownedBy(c) && f(c, q))];
   let [mine, rest] = find(matches); const typo = !mine.length && !rest.length;
   if (typo) [mine, rest] = find(fuzzyMatches);
@@ -599,9 +693,9 @@ function renderShop(){
     : (typo ? `<p><b>Tarkoititko jotain näistä?</b> Haulla ”${esc(q)}” ei löytynyt tarkkaa osumaa.</p>` : '') + (mine.length ? `<div class="alert" role="alert">${mine.length === 1 ? 'Kokoelmastasi löytyy jo 1 osuma' : `Kokoelmastasi löytyy jo ${mine.length} osumaa`}</div>` : '')
       + `<div>${mine.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}${rest.map(c => line(c, tag(false), `data-choose="${esc(c.id)}"`)).join('')}</div>` + (typo ? '<button class="alt" data-addname>Ei mikään näistä, lisää uutena</button>' : '');
 }
-async function startScan(photo){
-  const s = scan = {photo, busy:true, hits:[]}; chosen = null; $('sq').value = ''; renderShop();
-  try { s.hits = await identify(photo); s.busy = false; if (scan === s) { renderShop(); $('shopout').scrollIntoView({block:'start'}); } }
+async function startScan(photo, second, who = ''){
+  const s = scan = {photo, photos:second ? [photo, second] : [photo], busy:true, hits:[], who}; chosen = null; $('sq').value = ''; renderShop();
+  try { s.hits = await rankMugs(s.photos); s.busy = false; if (scan === s) { renderShop(); $('shopout').scrollIntoView({block:'start'}); } }
   catch (e) { if (scan === s) { scan = null; renderShop(); toast('Värejä ei voitu verrata. Kokeile hakua.'); } }
 }
 
@@ -716,7 +810,7 @@ function openMug(id){
 }
 const field = (id, label, v, extra = '') => `<label for="${id}">${label}<input id="${id}" value="${esc(v)}" autocomplete="off" ${extra}></label>`;
 function openForm(m, editId = ''){
-  draft = {editId, base:m, photo:m.photo || '', hits:null, busy:false};
+  draft = {editId, base:m, photo:m.photo || '', photos:[], hits:null, who:'', busy:false};
   openSheet('form', editId ? 'Muokkaa mukia' : 'Lisää muki', `
     ${field('d-name', 'Mukin nimi', m.name, 'placeholder="Kirjoita nimi tai hae luettelosta"')}
     <div id="d-sugg"></div><div id="d-dup" aria-live="polite"></div>
@@ -744,7 +838,7 @@ function drawDraft(){
   const d = draft, color = $('d-color').value;
   $('d-photo').innerHTML = pic({...d.base, name:$('d-name').value, photo:d.photo, tint:norm(color) === norm(d.base.color) && d.base.tint || tintOf(color)});
   $('d-id').hidden = !d.photo; $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Vertaillaan värejä…' : 'Ehdota värin perusteella';
-  $('d-hits').innerHTML = d.hits ? `<div class="box"><b>Samanvärisiä mukeja</b>${d.hits.map(c => line(c, tag(ownedBy(c)), `data-fill="${esc(c.id)}"`)).join('')}<p class="hint">Ehdotukset perustuvat vain kuvan väreihin. Valitse muki vain, jos se on varmasti sama.</p></div>`
+  $('d-hits').innerHTML = d.hits ? `<div class="box"><b>Samanvärisiä mukeja</b>${hitList(d, 'data-fill', 'data-fillown')}</div>`
     : '';
   $('d-condhint').textContent = CONDITIONS[$('d-cond').value]?.[1] || 'Uudenveroinen: ei käytön jälkiä. Hyvä: vähän jälkiä. Käytetty: selviä jälkiä, mutta ehjä. Vaurioitunut: särö, lohkeama tai korjaus.';
   const v = k => $('d-' + k).value.trim(), min = num(v('min')), max = num(v('max'));
@@ -780,8 +874,8 @@ function autofill(){
 }
 async function identifyDraft(){
   const d = draft; if (!d.photo) { toast('Ota tai valitse ensin kuva.'); return; }
-  d.busy = true; drawDraft();
-  try { d.hits = await identify(d.photo); } catch (e) { toast('Värejä ei voitu verrata. Täytä tiedot itse.'); }
+  d.busy = true; if (!d.photos.length) d.photos = [d.photo]; drawDraft();
+  try { d.hits = await rankMugs(d.photos, d.editId); } catch (e) { toast('Värejä ei voitu verrata. Täytä tiedot itse.'); }
   d.busy = false; if (draft === d) drawDraft();
 }
 function saveDraft(){
@@ -1060,12 +1154,17 @@ $('b-clear').onclick = () => { const old = db.mugs; if (commit(old.filter(m => !
 $('q').oninput = render; $('sq').oninput = () => { scan = chosen = null; renderShop(); };
 $('b-view').onclick = () => { const show = $('viewrow').hidden; $('viewrow').hidden = !show; $('b-view').setAttribute('aria-expanded', show); };
 $('sort').onchange = e => { db.sort = e.target.value; save(); render(); };
-$('b-scan').onclick = () => pick('f-cam', startScan); $('b-scangal').onclick = () => pick('f-gal', startScan);
+$('b-scan').onclick = () => pick('f-cam', p => startScan(p)); $('b-scangal').onclick = () => pick('f-gal', p => startScan(p));
 $('b-code').onclick = () => openScanner(useCode); $('sc-close').innerHTML = icon('close'); $('sc-close').onclick = closeScanner;
 $('sc-photo').onclick = () => pick('f-cam', barcodePhoto, 1600); $('sc-gal').onclick = () => pick('f-gal', barcodePhoto, 1600);
 $('sc-form').onsubmit = e => { e.preventDefault(); const c = normCode($('sc-code').value); if (c) gotCode(c); else { toast(CODE_HELP); $('sc-code').focus(); } };
 document.addEventListener('visibilitychange', () => { if ($('scanner').hidden) return; if (!document.hidden) startCamera(); else stopCamera(); });
-const setPhoto = d => p => { if (draft !== d) return; d.photo = p; d.hits = null; drawDraft(); };
+const setPhoto = d => p => { if (draft !== d) return; d.photo = p; d.photos = [p]; d.hits = null; d.who = ''; drawDraft(); };
+/* Toinen kuva auttaa vertailua, mutta sitä ei tallenneta mukiin */
+const addSecond = x => p => {
+  if (x === draft) { x.photos = [x.photos[0], p]; identifyDraft(); }
+  else if (x === scan) startScan(x.photo, p, x.who);
+};
 const cat = id => MUG_CATALOG_DB.find(c => c.id === id);
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -1088,6 +1187,9 @@ document.addEventListener('click', e => {
   else if (d.edit) { const m = db.mugs.find(x => x.id === d.edit); if (m) openForm(m, d.edit); else { closeSheet(); toast('Muki on poistettu toisella laitteella.'); } }
   else if (d.del) remove(d.del);
   else if (d.fill) fill(cat(d.fill));
+  else if (d.fillown) { const m = db.mugs.find(x => x.id === d.fillown); if (m) { $('d-name').value = m.name; draft.hits = null; drawDraft(); $('d-name').scrollIntoView({block:'center'}); } }
+  else if (d.who) { const x = draft || scan; x.who = x.who === d.who ? '' : d.who; if (draft) drawDraft(); else renderShop(); document.querySelector(`[data-who="${CSS.escape(d.who)}"]`)?.focus(); }
+  else if ('second' in d) pick('f-gal', addSecond(draft || scan));
   else if ('cam' in d) pick('f-cam', setPhoto(draft));
   else if ('gal' in d) pick('f-gal', setPhoto(draft));
   else if ('identify' in d) identifyDraft();

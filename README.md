@@ -11,11 +11,11 @@ Kuvissa on esimerkkitietoja.
 ## Ominaisuudet
 
 - **Kokoelma** ruudukkona tai listana. Hae nimellä, värillä, hahmolla, vuodella tai viivakoodilla, ja suodata ja järjestä mukit.
-- **Kauppatila** kertoo, löytyykö muki jo kokoelmastasi. Hae kirjoittamalla tai viivakoodilla. Kuvasta saat ehdotuksia värin perusteella. Haku sietää kirjoitusvirheitä ja näyttää saman hahmon omat mukisi, jos tarkkaa nimeä ei löydy.
+- **Kauppatila** kertoo, löytyykö muki jo kokoelmastasi. Hae kirjoittamalla tai viivakoodilla. Kuvasta saat ehdotuksia värien ja niiden osuuksien perusteella. Haku sietää kirjoitusvirheitä ja näyttää saman hahmon omat mukisi, jos tarkkaa nimeä ei löydy.
 - **Viivakoodi** luetaan kameralla tai kuvasta, tai numerot voi kirjoittaa. Sovellus tunnistaa koodit, jotka olet tallentanut omiin mukeihisi. Luettelossa ei ole koodeja valmiina.
 - **Koko kokoelman hintahaarukka** näkyy yläreunassa. Napauta sitä, niin näet myös hankintahinnat ja arvokkaimmat mukit.
 - **Mukin tiedot:** kuva, julkaisuvuodet, väri, hahmo, hinta-arvio, hankintahinta, määrä, kunto, tarra, viivakoodi ja muistiinpanot. Vain nimi on pakollinen. Lisäyslomakkeessa näkyvät heti nimi, kuva ja määrä, ja muut ovat Lisätiedot-kohdassa.
-- **Tiedot täyttyvät itsestään**, kun muki on sovelluksen 23 mukin luettelossa. Linkki hinta-arvioon syntyy jokaiselle mukille.
+- **Tiedot täyttyvät itsestään**, kun muki on sovelluksen 24 mukin luettelossa. Linkki hinta-arvioon syntyy jokaiselle mukille.
 - **Mukilista sähköpostilla** itselle tai muulle. Viesti avautuu omaan sähköpostisovellukseesi, ja hankintahinnat voi jättää pois.
 - **Sama kokoelma kaikilla laitteilla**, kun kirjaudut Google-tilillä. Kirjautuminen on vapaaehtoinen. Ilman verkkoa tehdyt muutokset lähtevät, kun yhteys palaa.
 - **Varmuuskopio** tiedostoon ja palautus siitä.
@@ -52,7 +52,7 @@ Avaa asetukset oikeasta yläkulmasta ja valitse **Kirjaudu Google-tilillä** jok
 ## Hyvä tietää
 
 - **Tietosuoja:** ilman kirjautumista mukit ja kuvat ovat vain omassa selaimessasi. Jos tyhjennät selaimen tiedot, kokoelma katoaa, joten ota varmuuskopio. Kirjautuneena ne tallentuvat myös tilillesi: [tietosuojaseloste](https://pilcq.github.io/mukimuisti/tietosuoja.html).
-- **Kuvasta sovellus ehdottaa vain samanvärisiä mukeja.** Se ei tunnista mukia, joten tarkista ehdotus aina itse.
+- **Kuvasta sovellus ehdottaa vain samanvärisiä mukeja.** Se vertaa kuvaa luettelon väreihin ja omien mukiesi kuviin laitteessasi. Ehdotukset tarkentuvat, kun valitset mukin hahmon tai lisäät kuvan toiselta puolelta. Sovellus ei tunnista kuva-aihetta, joten tarkista ehdotus aina itse.
 - **Uusi kokoelma alkaa tyhjänä.** Tyhjän hyllyn painike **Kokeile esimerkeillä** lisää kuusi esimerkkimukia, jotka voi poistaa yhdellä napautuksella.
 - **Hinta-arviot** ovat [Muumimukit.comin](https://www.muumimukit.com/) arvioita vuodelta 2023 ja suuntaa-antavia.
 
@@ -68,7 +68,7 @@ Avaa asetukset oikeasta yläkulmasta ja valitse **Kirjaudu Google-tilillä** jok
 | `tests/` | Synkronoinnin testit |
 | `vendor/` | [ZXing](https://github.com/zxing-js/library) viivakoodin lukuun (Apache 2.0) ja [supabase-js](https://github.com/supabase/supabase-js) synkronointiin (MIT) |
 
-Koontivaihetta ei ole: `main`-haaran muutos julkaistaan GitHub Pagesiin. Oikea kuvantunnistus liitetään funktioon `recognizeMug` oman palvelimen kautta. API-avainta ei saa tallentaa tähän repositorioon. `index.html`:ssä oleva Supabasen avain on julkinen ja tarkoitettu selaimeen.
+Koontivaihetta ei ole: `main`-haaran muutos julkaistaan GitHub Pagesiin. Oikea kuvantunnistus liitetään funktioon `rankMugs` oman palvelimen kautta. API-avainta ei saa tallentaa tähän repositorioon. `index.html`:ssä oleva Supabasen avain on julkinen ja tarkoitettu selaimeen.
 
 Synkronointi käyttää samaa Supabase-projektia ja Google-kirjautumista kuin [Penkistä Nousee](https://github.com/PilcQ/penkista-nousee). Mukit ovat omassa skeemassaan `mukimuisti`, ja sovellus käyttää niitä vain `mukimuisti_*`-funktioiden kautta. Kirjautuminen vaatii, että osoite `https://pilcq.github.io/mukimuisti/` on Supabasen Redirect URLs -luettelossa.
 
