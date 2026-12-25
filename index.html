@@ -88,12 +88,6 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 .line strong{font-size:15px;font-weight:600;white-space:nowrap}
 .thumb{width:44px;height:44px;border-radius:12px;background:var(--fill);overflow:hidden;display:grid;place-items:center}
 .thumb img{width:100%;height:100%;object-fit:cover}.thumb svg{width:34px}
-.hits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.hit{display:grid;gap:3px;justify-items:start;align-content:start;text-align:left;padding:8px 8px 10px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;min-width:0}
-.hit b{line-height:1.25;font-weight:600;overflow-wrap:anywhere;padding-inline:4px}.hit small{font-size:14px;color:var(--soft);padding-inline:4px}
-.hitpic{width:100%;height:128px;border-radius:12px;overflow:hidden;background:var(--fill);display:grid;place-items:center}
-.hitpic svg{height:96px}.hitpic img{width:100%;height:128px;object-fit:contain}
-img.shop{background:#fff;object-fit:contain!important}
 .empty{text-align:center;padding:34px 28px;display:grid;gap:10px;justify-items:center}
 .empty svg{height:110px}
 
@@ -260,173 +254,118 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
    Vain faktatietoja. Nimet ja vuodet tarkistetaan valmistajan ja moomin.comin listoista.
    Hinnat: Muumimukit.comin hinta-arviot, jotka sivusto on merkinnyt vuodelle 2023. Muilla mukeilla min ja max ovat null, ja url vie hinta-arvioon.
    colors = mukin rungon värit ja niiden osuudet prosentteina, mitattu tuotekuvista. who = kuvan hahmot, jos character ei kerro niitä.
-   img = Muumimukit.comin tuotekuvan polku. Kuva haetaan sieltä näytettäessä, eikä sitä kopioida tänne. Kuvassa mukin kahva on oikealla.
-   tint ja motif ovat tämän sovelluksen omaa paikkamerkkiä varten. Se näkyy myös, jos tuotekuvaa ei saada. */
+   tint ja motif ovat tämän sovelluksen omaa paikkamerkkiä varten. */
 const SRC = 'https://www.muumimukit.com/';
 const MUG_CATALOG_DB = [
   {id:'rakkaus', name:'Rakkaus', character:'Muumipeikko ja Niiskuneiti', years:'1996–', color:'vaaleanpunainen', tint:'#dccaca', motif:'heart', min:5, max:15, slug:'rakkaus',
-   img:'2014/10/Muumimuki-Rakkaus-Moomin-Mug-Love.jpg',
    colors:'e9e9e4:29 ddcbcc:17 c5aaae:14 796d6e:12 a58c8e:12 a59c9d:11 4a4041:5'},
   {id:'pikku-myy-liukumaessa', name:'Pikku Myy liukumäessä', character:'Pikku Myy', years:'1999–2007, 2011', color:'tummanvihreä', tint:'#01884e', motif:'snow', min:50, max:90, slug:'pikku-myy-liukumaessa',
-   img:'2014/10/Muumimuki-Pikku-Myy-liukumaessa.jpg',
    colors:'01884e:38 d5d6d1:22 31302d:13 02633b:13 989792:10'},
   {id:'muumipeikko-jaalla', name:'Muumipeikko jäällä', character:'Muumipeikko', years:'1999–2012', color:'sininen', tint:'#2b56bd', motif:'snow', min:40, max:55, slug:'muumipeikko-jaalla',
-   img:'2014/10/Muumimuki-Muumipeikko-jaalla.jpg',
    colors:'e9e9e7:59 b0afac:12 2b56bd:11 676664:9 223583:5 2b396b:3'},
   {id:'haisuli', name:'Haisuli', character:'Haisuli', years:'2001–2021', color:'harmaa', tint:'#959a9f', motif:'star', min:10, max:20, slug:'haisuli',
-   img:'2014/10/Muumimuki-Haisuli.jpg',
    colors:'1c1b1c:22 aeb3b8:20 959a9f:15 7b7f84:15 5f6266:14 3a3b3e:9 f2f1ef:6'},
   {id:'nuuskamuikkunen-sininen', name:'Nuuskamuikkunen vaaleansininen', character:'Nuuskamuikkunen', years:'2002–2014', color:'vaaleansininen', tint:'#7db9e2', motif:'leaf', min:20, max:35, slug:'nuuskamuikkunen',
-   img:'2014/10/Muumimuki-Nuuskamuikkunen.jpg',
    colors:'7db9e2:37 4a83b8:19 4ea36c:18 e6e7e6:10 37494f:9 366a4e:6'},
   {id:'nipsu-ruskea', name:'Nipsu ruskea', character:'Nipsu', years:'2002–2008', color:'ruskea', tint:'#714229', motif:'star', min:60, max:200, slug:'nipsu',
-   img:'2014/10/Muumimuki-Nipsu-ruskea.jpg',
    colors:'714229:33 543424:19 835b44:14 e5ccaf:12 8e7b6b:9 d7b995:8 fbfcfb:4'},
   {id:'hemuli-2004', name:'Hemuli', character:'Hemuli', years:'2004–2013', color:'violetti', tint:'#b8a8c2', motif:'flower', min:50, max:75, slug:'hemuli',
-   img:'2014/10/Hemuli-muumimuki.jpg',
    colors:'b8a8c2:33 846fa6:25 705c77:12 c4b3a0:8 fcfcfc:8 302633:7 756965:7'},
   {id:'vilijonkka-2004', name:'Vilijonkka', character:'Vilijonkka', years:'2004–2013', color:'beige', tint:'#d8ccba', motif:'drop', min:50, max:75, slug:'vilijonkka',
-   img:'2014/10/Muumimuki-Vilijonkka.jpg',
    colors:'d8ccba:54 a39685:16 61534b:10 9e2d28:8 742322:8'},
   {id:'morko', name:'Mörkö', character:'Mörkö', years:'2005–', color:'tummansininen', tint:'#26336a', motif:'moon', min:5, max:15, slug:'morko',
-   img:'2014/10/Muumimuki-Morko.jpg',
    colors:'b0b0b2:25 2b2b27:22 626260:20 2f324a:17 142058:9 fdfdfb:6'},
   {id:'tuutikki-sininen', name:'Tuutikki sininen', character:'Tuutikki', years:'2006–2015', color:'sininen', tint:'#3f5db8', motif:'snow', min:20, max:35, slug:'tuutikki',
-   img:'2014/10/Muumimuki-Tuu-tikki.jpg',
    colors:'3f5db8:44 eae8e5:20 45619c:13 908e81:8 42526a:7 e8b3a9:7'},
   {id:'mymmeli', name:'Mymmeli', character:'Mymmeli', years:'2008–', color:'pinkki', tint:'#d56591', motif:'flower', min:5, max:15, slug:'mymmeli',
-   img:'2014/10/Muumimuki-Mymmeli.jpg',
    colors:'d56591:35 b14769:21 edd6d5:18 81394d:10 a0898b:9 3b3832:5 905638:3'},
   {id:'nipsu-turkoosi', name:'Nipsu turkoosi', character:'Nipsu', years:'2008–', color:'turkoosi', tint:'#9fcbc6', motif:'star', min:5, max:15, slug:'nipsu-turkoosi',
-   img:'2018/08/Muumimuki-Nipsu-turkoosi.jpg',
    colors:'9fcbc6:43 7db5ad:25 bc9a74:11 756045:6 ffffff:6 bbbdb7:5 606b5b:4'},
   {id:'talvinuotio', name:'Talvinuotio', character:'Talvimuki', years:'2008', color:'sininen', tint:'#3f74b0', motif:'snow', min:50, max:75, slug:'talvinuotio', who:'Muumipeikko ja Niiskuneiti',
-   img:'2014/10/Muumimuki-talvinuotio.jpg',
    colors:'9cd2f2:26 013c93:23 dee1e0:21 4f6979:13 1c5187:12 d2cb83:3'},
   {id:'hosuli', name:'Hosuli', character:'Hosuli', years:'2010–2019', color:'violetti', tint:'#655fa5', motif:'star', min:15, max:25, slug:'hosuli',
-   img:'2014/10/Muumimuki-Hosuli.jpg',
    colors:'655fa5:34 3d385c:19 dc7e39:17 e2ded9:13 895239:7 dc4942:6 d2b94b:4'},
   {id:'muumipeikko-turkoosi', name:'Muumipeikko turkoosi', character:'Muumipeikko', years:'2013–2018', color:'turkoosi', tint:'#60aeb3', motif:'sun', min:15, max:25, slug:'muumipeikko',
-   img:'2014/10/Muumimuki-Muumipeikko-turkoosi.jpg',
    colors:'60aeb3:55 f2f3f0:26 7e8889:8 e6a817:5 2e3e3f:3'},
   {id:'niiskuneiti-vaaleanpunainen', name:'Niiskuneiti vaaleanpunainen', character:'Niiskuneiti', years:'2013–2019', color:'vaaleanpunainen', tint:'#e7a9b2', motif:'heart', min:15, max:25, slug:'niiskuneiti-vaaleanpunainen',
-   img:'2014/10/Muumimuki-Niiskuneiti-pinkki.jpg',
    colors:'e7a9b2:37 b88b92:27 eeeeed:23 8a7c7c:9 5a3243:3'},
   {id:'muumipappa-purjehtii', name:'Muumipappa purjehtii', character:'Muumipappa', years:'2014–2022', color:'tummansininen', tint:'#1f3a75', motif:'sail', min:10, max:20, slug:'muumipappa-purjehtii',
-   img:'2014/10/Muumimuki-Muumipappa-purjehtii-tummansininen.jpg',
    colors:'ebeceb:32 031e5e:24 d69367:14 8e593c:10 948a8c:9 3c4767:8 171211:4'},
   {id:'nuuskamuikkunen-vihrea', name:'Nuuskamuikkunen vihreä', character:'Nuuskamuikkunen', years:'2015–', color:'vihreä', tint:'#a4d8ab', motif:'leaf', min:5, max:15, slug:'nuuskamuikkunen-vihrea',
-   img:'2017/02/Muumimuki-Nuuskamuikkunen-vihrea.jpg',
    colors:'a4d8ab:46 0d7206:15 629b6f:13 597064:13 dfe8dd:11'},
   {id:'pikku-myy-punainen', name:'Pikku Myy punainen', character:'Pikku Myy', years:'2015–2021', color:'punainen', tint:'#dc0109', motif:'flower', min:10, max:20, slug:'pikku-myy-punainen',
-   img:'2017/03/Muumimuki-Pikku-Myy-punainen.jpg',
    colors:'dc0109:47 e9eae6:18 9a0e17:13 23201e:10 94837e:8'},
   {id:'tuutikki-violetti', name:'Tuutikki violetti', character:'Tuutikki', years:'2016–', color:'violetti', tint:'#c9bfcb', motif:'snow', min:5, max:15, slug:'tuutikki-violetti', who:'Tuutikki ja Pikku Myy',
-   img:'2021/01/260120211611667188.jpeg',
    colors:'d4c9ce:44 878997:24 1f1e1f:15 475f78:6 6d5f41:5 ab9451:4 9b615a:3'},
   {id:'lumihevonen', name:'Lumihevonen', character:'Talvimuki', years:'2016', color:'valkoinen', tint:'#e4e6e6', motif:'snow', min:20, max:40, slug:'lumihevonen', who:'Muumipeikko',
-   img:'2021/01/260120211611667300.jpeg',
    colors:'ecece9:43 c8caca:19 9a9b9b:17 656668:9 728692:7 161717:4'},
   {id:'niiskuneiti-lila', name:'Niiskuneiti lila', character:'Niiskuneiti', years:'2020–', color:'lila', tint:'#b689c3', motif:'heart', min:5, max:15, slug:'niiskuneiti-lila',
-   img:'2020/01/Niiskuneiti-lila-muumimuki-2020.jpg',
    colors:'b689c3:51 f0efef:26 b2a2b3:11 6b596a:8'},
   {id:'muumipappa-harmaa', name:'Muumipappa harmaa', character:'Muumipappa', years:'2023–', color:'harmaa', tint:'#8f9ea9', motif:'snow', min:15, max:25, slug:'muumipappa-harmaa',
-   img:'2023/01/muumipappa2022_1.jpg',
    colors:'8f9ea9:16 e6e5de:13 0a0807:8 5c646a:8 8b8177:4 cbb298:2 8fa1af:19 e9e9e1:14 5e6a73:8 898077:4 0e0d0d:3 eccfab:2'},
   {id:'pikku-myy-niitylla', name:'Pikku Myy niityllä', character:'Pikku Myy', years:'2022–', color:'valkoinen', tint:'#ecebea', motif:'flower', min:15, max:25, slug:'pikku-myy-niitylla',
-   img:'2022/01/Screenshot129.png',
    colors:'ecebea:24 8f989d:9 3e8655:6 2a2b2d:5 eea94b:3 9f764f:2 e7e6e6:32 2e3c3a:6 51a86c:4 577c61:3 e4a057:2 d4aa7e:2'},
   {id:'hattivatit', name:'Hattivatit', character:'Hattivatit', years:'2007–', color:'oranssi', tint:'#f38930', motif:'star', min:null, max:null, slug:'hattivatit',
-   img:'2014/10/Muumimuki-Hattivatit.jpg',
    colors:'edede7:33 f38930:25 e27229:14 cd5723:8 9c9088:7 674131:7 b26439:6'},
   {id:'mymmelin-aiti', name:'Mymmelin äiti', character:'Mymmelin äiti', years:'2012–', color:'turkoosi', tint:'#5baebd', motif:'flower', min:null, max:null, slug:'mymmelin-aiti',
-   img:'2020/07/mymmelinaiti.jpg',
    colors:'5baebd:42 2c7c87:15 754a30:10 f3c18f:9 eaa44c:8 d7d2cb:8 160f0c:8'},
   {id:'muumitalo', name:'Muumitalo', character:'Muumitalo', years:'2015–', color:'sininen', tint:'#5a92bd', motif:'star', min:null, max:null, slug:'muumitalo', who:'Muumipeikko, Niiskuneiti, Muumimamma, Muumipappa, Pikku Myy, Mymmeli, Haisuli ja Vilijonkka',
-   img:'2015/11/Muumimuki-Muumitalo.jpg',
    colors:'5a92bd:50 4c6372:14 b7b6b0:9 836f21:9 403d36:7 b5be15:6 981e0e:5'},
   {id:'esi-isa', name:'Esi-isä', character:'Esi-isä', years:'2016–', color:'musta', tint:'#1b1a1a', motif:'moon', min:null, max:null, slug:'esi-isa',
-   img:'2021/01/260120211611667100.jpeg',
    colors:'1b1a1a:49 454243:16 dfdbcf:14 7d7d7e:10 7d3833:5 ddc980:4'},
   {id:'alkuperaa-kunnioittaen', name:'Alkuperää kunnioittaen', character:'Muumiperhe', years:'2017–', color:'mustavalkoinen', tint:'#656566', motif:'moon', min:null, max:null, slug:'alkuperaa-kunnioittaen', who:'Muumipeikko, Muumimamma, Muumipappa, Taikuri ja Pikku Myy',
-   img:'2021/01/260120211611667556.jpeg',
    colors:'1b1b1e:24 e5e3df:23 a9a6a2:18 3c4044:17 727271:15'},
   {id:'tiuhti-ja-viuhti-vihrea', name:'Tiuhti ja Viuhti vihreä', character:'Tiuhti ja Viuhti', years:'2018–', color:'vihreä', tint:'#8aa835', motif:'flower', min:null, max:null, slug:'tiuhti-ja-viuhti-vihrea',
-   img:'2021/01/260120211611667929.jpeg',
    colors:'f0e1d7:27 447120:21 8aa835:19 2a2725:12 d55853:10 7e7969:7 e9aba2:6'},
   {id:'taikuri', name:'Taikuri', character:'Taikuri', years:'2018–', color:'viininpunainen', tint:'#662632', motif:'star', min:null, max:null, slug:'taikuri',
-   img:'2021/01/260120211611667834.jpeg',
    colors:'202024:32 662632:28 401921:14 186986:11 811d23:7 d1dbdf:5 836d70:3'},
   {id:'muumipeikko-nurmenvihrea', name:'Muumipeikko nurmenvihreä', character:'Muumipeikko', years:'2019–', color:'vihreä', tint:'#c0d58c', motif:'leaf', min:null, max:null, slug:'muumipeikko-nurmenvihrea',
-   img:'2019/01/260120211611668414.jpeg',
    colors:'c0d58c:35 e0e0db:27 81a43e:16 5c6a30:9 373a20:7 b4b2ad:4 6a665f:3'},
   {id:'ninni-puuteri', name:'Ninni puuteri', character:'Ninni', years:'2019–', color:'vaaleanpunainen', tint:'#f1c4c6', motif:'heart', min:null, max:null, slug:'ninni-puuteri',
-   img:'2019/05/260120211611668477.jpeg',
    colors:'ece1df:59 cab7b3:16 f15a5c:15 c93e47:3 483a3e:3'},
   {id:'nuku-hyvin', name:'Nuku hyvin', character:'Muumimamma ja Muumipappa', years:'2019–', color:'mustavalkoinen', tint:'#9f9c9a', motif:'moon', min:null, max:null, slug:'nuku-hyvin-2019',
-   img:'2019/09/Muumimuki-Nuku-hyvin.jpg',
    colors:'ebe9e4:37 b1b0ae:25 7e7b7b:20 474545:12'},
   {id:'miisa', name:'Miisa', character:'Miisa', years:'2020–', color:'keltainen', tint:'#f3ea5d', motif:'drop', min:null, max:null, slug:'miisa',
-   img:'2020/01/Miisa-muumimuki-2020.jpg',
    colors:'f3ea5d:33 d6d0bd:19 817670:15 d3ca6c:11 3a2b24:10 857b3a:7 c52234:3'},
   {id:'muumimamma-marmeladi', name:'Muumimamma marmeladi', character:'Muumimamma', years:'2021–', color:'aprikoosi', tint:'#f0c1a4', motif:'flower', min:null, max:null, slug:'muumimamma-marmeladi-2021-muumimuki',
-   img:'2021/01/muumimamma-marmeladi.jpg',
    colors:'f0c1a4:40 ece6e5:33 2a211f:8 988e84:7 d4554f:6 6e5137:4 cbb156:3'},
   {id:'vilijonkka-harmaa', name:'Vilijonkka harmaa', character:'Vilijonkka', years:'2021–', color:'vaaleansininen', tint:'#cedde8', motif:'drop', min:null, max:null, slug:'vilijonkka-2021',
-   img:'2021/01/vilijonkka-muumimuki-1.jpg',
    colors:'cedde8:50 9aaabc:20 edd9cc:11 777272:9 e43b3c:4 2d2625:4'},
   {id:'haisuli-vauhdissa', name:'Haisuli vauhdissa', character:'Haisuli', years:'2022–', color:'ruskea', tint:'#d89a75', motif:'star', min:null, max:null, slug:'haisuli-vauhdissa-2022',
-   img:'2022/01/Screenshot130.png',
    colors:'d89a75:31 b78262:20 211f20:20 7f5944:11 b9c7ce:7 554d4f:6 e5b045:4'},
   {id:'hemuli-keltainen', name:'Hemuli keltainen', character:'Hemuli', years:'2023–', color:'keltainen', tint:'#f6c639', motif:'flower', min:null, max:null, slug:'hemuli-keltainen',
-   img:'2023/01/hemuli2022_1.jpg',
    colors:'f6c639:28 ebd6aa:16 877bc4:16 3c382f:15 526e31:10 93897c:7 8c6b23:6'},
   {id:'nipsu-rannalla', name:'Nipsu rannalla', character:'Nipsu', years:'2024–', color:'sininen', tint:'#88a0ca', motif:'sun', min:null, max:null, slug:'nipsu-rannalla-2024',
-   img:'2024/02/nipsu24_1_300x238.jpg',
    colors:'e3d7d3:30 88a0ca:20 ca8a51:18 395273:10 b3aba3:8 74614f:7 3d3535:7'},
   {id:'piisamirotta-luolassa', name:'Piisamirotta luolassa', character:'Piisamirotta', years:'2024–', color:'beige', tint:'#d0c8a9', motif:'moon', min:null, max:null, slug:'piisamirotta-luolassa-2024',
-   img:'2024/02/piisamirotta_1_300x238.jpg',
    colors:'d0c8a9:39 aea589:14 2e2823:12 7f786d:10 5c503e:10 d2d2cf:9 d2c178:7'},
   {id:'sydanystavat', name:'Sydänystävät', character:'Muumipeikko ja Nuuskamuikkunen', years:'2025–', color:'vaaleansininen', tint:'#afc1d2', motif:'heart', min:null, max:null, slug:'sydanystavat-2025', who:'Muumipeikko, Nuuskamuikkunen ja Pikku Myy',
-   img:'2025/01/sydanystavat_1_300x238.jpg',
    colors:'202020:30 afc1d2:28 454243:15 e9e9e5:9 787a80:9 768d77:6 ae7748:3'},
   {id:'perheen-parissa', name:'Perheen parissa', character:'Muumiperhe', years:'2025–', color:'keltainen', tint:'#f3d166', motif:'flower', min:null, max:null, slug:'perheen-parissa-2025', who:'Muumimamma, Muumipappa ja Muumipeikko',
-   img:'2025/01/perheenparissa_1_300x238.jpg',
    colors:'efeeea:38 f3d166:23 f4d77e:21 746a56:7 aba39c:5 201f1f:4'},
   {id:'seikkailu-muutto', name:'Seikkailu Muutto', character:'Muumiperhe', years:'2013–', color:'harmaa', tint:'#95a1a9', motif:'sail', min:null, max:null, slug:'seikkailu-muutto', who:'Muumipeikko, Niiskuneiti, Mymmeli ja Pikku Myy',
-   img:'2014/10/Muumimuki-Seikkailu-muutto.jpg',
    colors:'95a1a9:29 dbdede:22 b9bdbc:15 798083:13 252324:10 595c5c:7 ea888c:3'},
   {id:'tiuhti-ja-viuhti', name:'Tiuhti ja Viuhti', character:'Tiuhti ja Viuhti', years:'2005–2017', color:'vihreä', tint:'#a7cd61', motif:'flower', min:null, max:null, slug:'tiuhti-ja-viuhti',
-   img:'2014/10/Muumimuki-Tiuhti-ja-Viuhti.jpg',
    colors:'a7cd61:51 739732:13 dddfd5:11 595e42:8 1b1914:8 7e9dbc:6 e5876a:3'},
   {id:'sosuli', name:'Sosuli', character:'Sosuli', years:'2011–2019', color:'vaaleanpunainen', tint:'#d49da6', motif:'heart', min:null, max:null, slug:'sosuli',
-   img:'2014/10/Muumimuki-Sosuli.jpg',
    colors:'d49da6:54 d9d6d6:20 a9898d:8 c7a274:5 736966:5 664743:5 393028:3'},
   {id:'poliisimestari', name:'Poliisimestari', character:'Poliisimestari', years:'2009–2020', color:'vihreä', tint:'#a6a636', motif:'star', min:null, max:null, slug:'poliisimestari',
-   img:'2014/10/Muumimuki-Poliisimestari.jpg',
    colors:'a6a636:46 707fbd:22 7a7b31:9 d7d1c7:7 c0ba81:7 706e6a:5 2f301d:4'},
   {id:'muumimamma-aprikoosi', name:'Muumimamma aprikoosi', character:'Muumimamma', years:'2014–2020', color:'oranssi', tint:'#f2b652', motif:'flower', min:null, max:null, slug:'muumimamma-aprikoosi',
-   img:'2014/10/Muumimuki-Muumimamma-aprikoosi.jpg',
    colors:'f2b652:27 ecebeb:21 da9b41:20 2f654c:11 14100c:9 7c442e:7 92867d:5'},
   {id:'ystavyys', name:'Ystävyys', character:'Nyyti ja Tuittu', years:'2018–', color:'sininen', tint:'#5aa6d6', motif:'heart', min:null, max:null, slug:'ystavyys',
-   img:'2021/01/260120211611668106.jpeg',
    colors:'cfd4d7:29 5aa6d6:22 e9d4be:17 e48c2e:9 6c9590:9 4c4a4e:8 e8c57d:6'},
   {id:'pikku-myy-keltainen', name:'Pikku Myy keltainen', character:'Pikku Myy', years:'2008–2014', color:'keltainen', tint:'#e4d07e', motif:'drop', min:null, max:null, slug:'pikku-myy-keltainen',
-   img:'2014/10/Muumimuki-Pikky-Myy-ketainen.jpg',
    colors:'e4d07e:63 e6816f:14 322111:7 6b665d:5 d2cbb4:4 713b28:4 7a6937:3'},
   {id:'niiskuneiti-keltainen', name:'Niiskuneiti keltainen', character:'Niiskuneiti', years:'2001–2012', color:'keltainen', tint:'#f6f17f', motif:'star', min:null, max:null, slug:'niiskuneiti-keltainen',
-   img:'2014/10/Niiskuneiti-muumimuki-keltainen.jpg',
    colors:'eae9e7:25 f6f17f:20 e4df56:14 bcbaa9:13 4a4636:12 797666:10 828037:5'},
   {id:'rakkaus-sininen', name:'Rakkaus sininen', character:'Muumipeikko ja Niiskuneiti', years:'2024–2025', color:'vaaleansininen', tint:'#b2c1d6', motif:'heart', min:null, max:null, slug:'rakkaus-sininen-2024',
-   img:'2024/03/sininenrakkaus_1_300x238.jpg',
    colors:'b2c1d6:33 e3e2de:28 98a3b2:9 757f8d:9 565e68:9 373c44:7 121317:5'},
   {id:'muumimamma-ja-marjat', name:'Muumimamma ja marjat', character:'Muumimamma', years:'1999–2013', color:'punainen', tint:'#de5547', motif:'flower', min:null, max:null, slug:'muumimamma-ja-marjat',
-   img:'2014/10/Muumimuki-Muumimamma-ja-marjat.jpg',
    colors:'de5547:38 dfdfde:19 ae3e39:13 79302f:10 282528:9 ada5a4:6 736462:5'},
   {id:'muumipappa-tuumiskelee', name:'Muumipappa tuumiskelee', character:'Muumipappa', years:'1999–2013', color:'musta', tint:'#1d1d1d', motif:'star', min:null, max:null, slug:'muumipappa-tuumiskelee',
-   img:'2014/10/Muumimuki-Muumipappa-tuumiskelee.jpg',
    colors:'1d1d1d:37 e9e9e9:30 272727:17 353535:8 bebebd:3 8f8e8d:3 626161:3'}
-].map(m => ({...m, priceYear:m.min == null ? null : 2023, url:m.slug ? SRC + m.slug + '/' : '', img:m.img ? SRC + 'wp-content/uploads/' + m.img : ''}));
+].map(m => ({...m, priceYear:m.min == null ? null : 2023, url:m.slug ? SRC + m.slug + '/' : ''}));
 const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turkoosi','nipsu-ruskea','niiskuneiti-lila','muumipappa-purjehtii'];
 
 /* ---------- Väriehdotus ja paikka tulevalle kuvantunnistukselle ----------
@@ -516,18 +455,15 @@ async function rankMugs(photos, skipId = ''){
   return [...MUG_CATALOG_DB.map(m => ({m, own:false, s:Math.max(PALETTE.likeness(P, catalogPalettes.get(m.id)), own.get(m.id) || 0)})), ...extra].sort((a, b) => b.s - a.s);
 }
 const lookup = name => MUG_CATALOG_DB.find(m => norm(m.name) === norm(name));
-const HITS = 8;   // näin monta ehdotusta kerralla
-/* Ehdotukset. x = {hits, who, photos, show}. Hahmon valinta rajaa listan, koska hahmon näkee mukista heti. */
+/* Ehdotukset. x = {hits, who, photos}. Hahmon valinta rajaa listan, koska hahmon näkee mukista heti. */
 const hitChars = h => charsOf({character:h.m.who || h.m.character || ''});
 function hitList(x, pickAttr, ownAttr){
   const names = new Map(x.hits.flatMap(h => (h.m.who || h.m.character || '').split(/,|\sja\s/).map(n => n.trim()).filter(n => n && n !== 'Talvimuki').map(n => [norm(n), n])));
-  const who = names.has(x.who) ? x.who : '', all = x.hits.filter(h => !who || hitChars(h).includes(who)), list = all.slice(0, x.show || HITS);
-  return `<p class="hint">Napauta mukia, joka näyttää samalta. Kuvissa kahva on oikealla, ja mukin toisella puolella on usein eri kuva. Käännä siis mukisi samoin päin.</p>
-    <div class="hits">${list.map(h => `<button class="hit" ${h.own ? ownAttr : pickAttr}="${esc(h.m.id)}"><span class="hitpic">${pic(h.m)}</span><b>${esc(h.m.name)}</b><small>${esc(h.m.years)}</small>${tag(h.own || ownedBy(h.m))}</button>`).join('')}</div>
-    ${all.length > list.length ? '<button class="alt" data-morehits>Näytä lisää mukeja</button>' : ''}
+  const who = names.has(x.who) ? x.who : '', list = x.hits.filter(h => !who || hitChars(h).includes(who)).slice(0, who ? 6 : 4);
+  return `<div>${list.map(h => line(h.m, tag(h.own || ownedBy(h.m)), h.own ? `${ownAttr}="${esc(h.m.id)}"` : `${pickAttr}="${esc(h.m.id)}"`)).join('')}</div>
     <p id="who-label"><b>Puuttuuko oikea muki? Valitse hahmo:</b></p><div class="whos" role="group" aria-labelledby="who-label">${[...names].sort((a, b) => a[1].localeCompare(b[1], 'fi')).map(([k, n]) => `<button data-who="${esc(k)}" aria-pressed="${k === who}">${esc(n)}</button>`).join('')}</div>
     ${x.photos.length < 2 ? `<button class="alt" data-second>${icon('cam')}Tarkenna kuvalla toiselta puolelta</button>` : '<p class="hint">Vertailussa on kaksi kuvaa. Toista kuvaa ei tallenneta.</p>'}
-    <p class="hint">Ehdotukset perustuvat vain väreihin, joten oikea muki voi puuttua. Varmista muki itse. Tuotekuvat: <a href="${SRC}" target="_blank" rel="noopener">Muumimukit.com</a></p>`;
+    <p class="hint">Ehdotukset perustuvat vain väreihin, joten oikea muki voi puuttua. Varmista muki itse.</p>`;
 }
 
 /* ---------- Apurit ---------- */
@@ -594,10 +530,7 @@ const mugSVG = m => {
   const t = /^#[0-9a-f]{6}$/i.test(m.tint) ? m.tint : '#dccfc4';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 100" aria-hidden="true"><path d="M80 32h9a17 17 0 0 1 0 38h-9" fill="none" stroke="${t}" stroke-width="9"/><path d="M80 32h9a17 17 0 0 1 0 38h-9" fill="none" stroke="#000" stroke-opacity=".13" stroke-width="9"/><path d="M16 14h68v68a18 18 0 0 1-18 18H34a18 18 0 0 1-18-18z" fill="${t}"/><path d="M70 14h14v68a18 18 0 0 1-18 18h-9c8-2 13-9 13-18z" fill="#000" opacity=".12"/><ellipse cx="50" cy="14" rx="34" ry="7" fill="#fff"/><ellipse cx="50" cy="15" rx="29" ry="4.500" fill="#000" opacity=".16"/><g fill="#fff" fill-opacity=".85" transform="translate(-4 2)">${MOTIF[m.motif] || MOTIF.sun}</g></svg>`;
 };
-const pic = m => m.photo ? `<img src="${esc(m.photo)}" alt="Oma kuva: ${esc(m.name)}">`
-  : m.img ? `<img class="shop" data-mug="${esc(m.id)}" src="${esc(m.img)}" alt="Tuotekuva: ${esc(m.name)}" loading="lazy" decoding="async">` : mugSVG(m);
-/* Tuotekuva puuttuu ilman verkkoa tai jos lähde poistaa sen. Silloin näytetään piirretty muki. */
-document.addEventListener('error', e => { const id = e.target.dataset?.mug; if (id) e.target.outerHTML = mugSVG(MUG_CATALOG_DB.find(c => c.id === id) || {}); }, true);
+const pic = m => m.photo ? `<img src="${esc(m.photo)}" alt="Oma kuva: ${esc(m.name)}">` : mugSVG(m);
 const COLORS = {punainen:'#dc5048', sininen:'#5b93cf', vaaleansininen:'#a9d3ea', tummansininen:'#34508a', vihrea:'#a5cf8b', tummanvihrea:'#3f7a5c', turkoosi:'#5dc1bd', lila:'#b698d8', violetti:'#8467b0', roosa:'#efb3c0', vaaleanpunainen:'#f3b9c8', pinkki:'#e57fa3', keltainen:'#f2cf5b', oranssi:'#eb9550', aprikoosi:'#f3b78d', ruskea:'#a0714f', harmaa:'#a3a8ae', valkoinen:'#eef0ef', musta:'#3a3d42', beige:'#dccfb4'};
 const tintOf = color => norm(color).split(' ').map(w => COLORS[w]).find(Boolean) || '';
 
@@ -967,7 +900,7 @@ function openForm(m, editId = ''){
 }
 function drawDraft(){
   const d = draft, color = $('d-color').value;
-  $('d-photo').innerHTML = pic({...d.base, img:'', name:$('d-name').value, photo:d.photo, tint:norm(color) === norm(d.base.color) && d.base.tint || tintOf(color)});
+  $('d-photo').innerHTML = pic({...d.base, name:$('d-name').value, photo:d.photo, tint:norm(color) === norm(d.base.color) && d.base.tint || tintOf(color)});
   $('d-id').hidden = !d.photo; $('d-id').disabled = d.busy; $('d-id').textContent = d.busy ? 'Vertaillaan värejä…' : 'Ehdota värin perusteella';
   $('d-hits').innerHTML = d.hits ? `<div class="box"><b>Samanvärisiä mukeja</b>${hitList(d, 'data-fill', 'data-fillown')}</div>`
     : '';
@@ -1319,8 +1252,7 @@ document.addEventListener('click', e => {
   else if (d.del) remove(d.del);
   else if (d.fill) fill(cat(d.fill));
   else if (d.fillown) { const m = db.mugs.find(x => x.id === d.fillown); if (m) { $('d-name').value = m.name; draft.hits = null; drawDraft(); $('d-name').scrollIntoView({block:'center'}); } }
-  else if (d.who) { const x = draft || scan; x.who = x.who === d.who ? '' : d.who; x.show = 0; if (draft) drawDraft(); else renderShop(); document.querySelector(`[data-who="${CSS.escape(d.who)}"]`)?.focus(); }
-  else if ('morehits' in d) { const x = draft || scan, at = x.show || HITS; x.show = at + HITS; if (draft) drawDraft(); else renderShop(); document.querySelectorAll('.hit')[at]?.focus(); }
+  else if (d.who) { const x = draft || scan; x.who = x.who === d.who ? '' : d.who; if (draft) drawDraft(); else renderShop(); document.querySelector(`[data-who="${CSS.escape(d.who)}"]`)?.focus(); }
   else if ('second' in d) pick('f-gal', addSecond(draft || scan));
   else if ('cam' in d) pick('f-cam', setPhoto(draft));
   else if ('gal' in d) pick('f-gal', setPhoto(draft));

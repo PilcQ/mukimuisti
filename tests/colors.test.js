@@ -37,9 +37,6 @@ test('kaksi kuvaa lasketaan yhteen', () => {
 test('kokonaan musta kuva ei kaada vertailua', () => {
   assert.equal(rank(new Uint8ClampedArray(N * N * 4)).length, mugs.length);
 });
-test('jokaisella luettelon mukilla on tuotekuva', () => {
-  for (const m of mugs) assert.match(m.img, /^wp-content\/uploads\/\d{4}\/\d\d\/[\w.-]+\.(jpe?g|png|webp)$/, m.name);
-});
 test('iso valkoinen hahmo ja puhelimen kylläiset värit eivät peitä mukin pohjaväriä', () => {
   /* Oikea puhelinkuva Muumimamma aprikoosi -mukista toiselta puolelta, 16 × 16 väriruutua (#rgb) */
   const px = `
