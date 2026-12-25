@@ -382,12 +382,15 @@ const PALETTE = (() => {
     const X = h((.4124*r + .3576*g + .1805*b) / .95047), Y = h(.2126*r + .7152*g + .0722*b), Z = h((.0193*r + .1192*g + .9505*b) / 1.08883);
     return [116*Y - 16, 500*(X - Y), 200*(Y - Z)];
   }
-  /* Musta on yleensä taustaa, valkoista on joka mukissa ja ihon sävy voi olla kättä, joten ne kertovat vähemmän */
+  /* Musta on yleensä taustaa, valkoista on joka mukissa ja ihon sävy voi olla kättä, joten ne kertovat vähemmän.
+     Kirkas väri kertoo eniten: iso valkoinen hahmo kuvan keskellä ei saa peittää mukin pohjaväriä. */
   function colorWeight([L, a, b]){
     const chroma = Math.hypot(a, b), hue = Math.atan2(b, a) * 180 / Math.PI;
-    return L < 15 ? 0 : L > 70 && chroma < 9 ? .35 : chroma > 12 && hue > 15 && hue < 80 ? .4 : 1;
+    return L < 15 ? 0 : L > 70 && chroma < 9 ? .2 : chroma > 12 && chroma < 48 && hue > 15 && hue < 80 ? .4 : Math.min(1.6, .6 + chroma / 60);
   }
-  const share = list => { const sum = list.reduce((t, p) => t + p[1], 0) || 1; return list.map(([c, w]) => [c, w / sum]); };
+  /* Puhelin toistaa kirkkaan värin usein paljon kylläisempänä kuin tuotekuva. Silmä ei juuri näe eroa kirkkaissa väreissä, joten etäisyys tiivistetään niissä. */
+  const soft = ([L, a, b]) => { const c = Math.hypot(a, b), k = c ? Math.log(1 + .045 * c) / (.045 * c) : 1; return [L, a * k, b * k]; };
+  const share = list => { const sum = list.reduce((t, p) => t + p[1], 0) || 1; return list.map(([c, w]) => [soft(c), w / sum]); };
   /* Lamppu värjää kuvan. Muumimukissa on aina valkoista posliinia, joten kuvan vaaleimmat kohdat näyttävät valon värin ja määrän. */
   function light(d, n){
     const at = [], sum = i => d[i] + d[i+1] + d[i+2];
