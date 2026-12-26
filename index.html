@@ -366,7 +366,27 @@ const MUG_CATALOG_DB = [
   {id:'muumimamma-ja-marjat', name:'Muumimamma ja marjat', character:'Muumimamma', years:'1999–2013', color:'punainen', tint:'#de5547', motif:'flower', min:null, max:null, slug:'muumimamma-ja-marjat',
    colors:'de5547:38 dfdfde:19 ae3e39:13 79302f:10 282528:9 ada5a4:6 736462:5'},
   {id:'muumipappa-tuumiskelee', name:'Muumipappa tuumiskelee', character:'Muumipappa', years:'1999–2013', color:'musta', tint:'#1d1d1d', motif:'star', min:null, max:null, slug:'muumipappa-tuumiskelee',
-   colors:'1d1d1d:37 e9e9e9:30 272727:17 353535:8 bebebd:3 8f8e8d:3 626161:3'}
+   colors:'1d1d1d:37 e9e9e9:30 272727:17 353535:8 bebebd:3 8f8e8d:3 626161:3'},
+  {id:'sydankapyset', name:'Sydänkäpyset', character:'Muumipeikko ja Niiskuneiti', years:'2026–', color:'lila', tint:'#baa0be', motif:'heart', min:null, max:null, slug:'sydankapyset',
+   colors:'baa0be:48 e5e3de:21 c2afb1:9 8c7c82:9 635759:8 393127:4'},
+  {id:'hellyys', name:'Hellyys', character:'Muumimamma', years:'2026–', color:'vihreä', tint:'#abb59d', motif:'flower', min:null, max:null, slug:'hellyys', who:'Muumimamma, Muumipeikko ja Niiskuneiti',
+   colors:'abb59d:35 ded9d5:21 87917a:18 2a2928:12 5c5a53:11'},
+  {id:'rakkaus-30-juhlavuoden-erikoismuki', name:'Rakkaus 30 -juhlavuoden erikoismuki', character:'Muumipeikko ja Niiskuneiti', years:'2026', color:'vaaleanpunainen', tint:'#e4b5b4', motif:'heart', min:null, max:null, slug:'rakkaus-30-juhlavuoden-erikoismuki-2026',
+   colors:'e4b5b4:36 ebe7e2:28 816b69:11 ae8a8a:9 594947:7 b0a5a2:6 292422:3'},
+  {id:'lomakuumetta', name:'Lomakuumetta', character:'Muumiperhe', years:'2026', color:'oranssi', tint:'#cb5b3a', motif:'sun', min:null, max:null, slug:'lomakuumetta-2026', who:'Muumimamma, Muumipappa, Muumipeikko ja Niiskuneiti',
+   colors:'dfdad2:35 b1aba9:17 cb5b3a:15 767675:13 b37951:7 76503a:7 38322d:6'},
+  {id:'kesatanssit', name:'Kesätanssit', character:'Muumipeikko ja Niiskuneiti', years:'2026', color:'vaaleansininen', tint:'#9ab4c2', motif:'sun', min:null, max:null, slug:'kesatanssit-2026', who:'Muumipeikko, Niiskuneiti ja Nipsu',
+   colors:'9ab4c2:46 dbdad4:18 c1beb6:11 697275:10 363838:9 e0bd46:5'},
+  {id:'muumin-paiva-2026', name:'Muumin päivä 2026', character:'Muumiperhe', years:'2026', color:'keltainen', tint:'#e1c672', motif:'leaf', min:null, max:null, slug:'muumin-paiva-2026', who:'Muumipeikko, Niiskuneiti, Muumimamma ja Muumipappa',
+   colors:'e1c672:36 816c46:16 4a362b:16 95523d:12 e3934e:8 5e5c5b:8 cbb8b0:4'},
+  {id:'talviyon-hehku', name:'Talviyön hehku', character:'Mörkö', years:'2026', color:'harmaa', tint:'#a7acac', motif:'moon', min:null, max:null, slug:'talviyon-hehku-2026', who:'Muumipeikko, Mörkö, Pikku Myy, Surku ja Tuutikki',
+   colors:'cccdc5:30 a7acac:30 8e9395:25 ddd19c:4 7c8cb0:4 6b5c50:3'},
+  {id:'lahjana-rakkaus', name:'Lahjana rakkaus', character:'Muumiperhe', years:'2026', color:'tummanvihreä', tint:'#375438', motif:'heart', min:null, max:null, slug:'lahjana-rakkaus-2026', who:'Muumipeikko, Niiskuneiti, Muumimamma ja Muumipappa',
+   colors:'375438:41 ddded8:17 b9bab2:13 2b3f2c:13 738167:9 b7a560:6'},
+  {id:'avantouinti', name:'Avantouinti', character:'Talvimuki', years:'2025', color:'vaaleansininen', tint:'#abc3ce', motif:'snow', min:null, max:null, slug:'avantouinti', who:'Muumipeikko, Niiskuneiti ja Mymmeli',
+   colors:'e6e5e1:31 c8d1d5:29 abc3ce:27 d09594:7 80807d:3'},
+  {id:'juhlan-aika', name:'Juhlan aika', character:'Talvimuki', years:'2025', color:'viininpunainen', tint:'#8e2c34', motif:'star', min:null, max:null, slug:'juhlan-aika', who:'Muumipeikko, Niiskuneiti ja Hemuli',
+   colors:'8e2c34:36 bfc8da:20 ad7f88:15 e1ded9:12 d36957:10 f5d55d:4 d89447:4'}
 ].map(m => ({...m, priceYear:m.min == null ? null : 2023, url:m.slug ? SRC + m.slug + '/' : ''}));
 const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turkoosi','nipsu-ruskea','niiskuneiti-lila','muumipappa-purjehtii'];
 

@@ -15,7 +15,7 @@ Kuvissa on esimerkkitietoja.
 - **Viivakoodi** luetaan kameralla tai kuvasta, tai numerot voi kirjoittaa. Sovellus tunnistaa koodit, jotka olet tallentanut omiin mukeihisi. Luettelossa ei ole koodeja valmiina.
 - **Koko kokoelman hintahaarukka** näkyy yläreunassa. Napauta sitä, niin näet myös hankintahinnat ja arvokkaimmat mukit.
 - **Mukin tiedot:** kuva, julkaisuvuodet, väri, hahmo, hinta-arvio, hankintahinta, määrä, kunto, tarra, viivakoodi ja muistiinpanot. Vain nimi on pakollinen. Lisäyslomakkeessa näkyvät heti nimi, kuva ja määrä, ja muut ovat Lisätiedot-kohdassa.
-- **Tiedot täyttyvät itsestään**, kun muki on sovelluksen 54 mukin luettelossa. Luettelo täydentyy vähitellen. Hinta-arvio on valmiina 24 mukilla, ja muille syntyy linkki hinta-arvioon.
+- **Tiedot täyttyvät itsestään**, kun muki on sovelluksen 64 mukin luettelossa. Luettelo täydentyy vähitellen. Hinta-arvio on valmiina 24 mukilla, ja muille syntyy linkki hinta-arvioon.
 - **Mukilista sähköpostilla** itselle tai muulle. Viesti avautuu omaan sähköpostisovellukseesi, ja hankintahinnat voi jättää pois.
 - **Sama kokoelma kaikilla laitteilla**, kun kirjaudut Google-tilillä. Kirjautuminen on vapaaehtoinen. Ilman verkkoa tehdyt muutokset lähtevät, kun yhteys palaa.
 - **Varmuuskopio** tiedostoon ja palautus siitä.
