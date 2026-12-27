@@ -386,7 +386,27 @@ const MUG_CATALOG_DB = [
   {id:'avantouinti', name:'Avantouinti', character:'Talvimuki', years:'2025', color:'vaaleansininen', tint:'#abc3ce', motif:'snow', min:null, max:null, slug:'avantouinti', who:'Muumipeikko, Niiskuneiti ja Mymmeli',
    colors:'e6e5e1:31 c8d1d5:29 abc3ce:27 d09594:7 80807d:3'},
   {id:'juhlan-aika', name:'Juhlan aika', character:'Talvimuki', years:'2025', color:'viininpunainen', tint:'#8e2c34', motif:'star', min:null, max:null, slug:'juhlan-aika', who:'Muumipeikko, Niiskuneiti ja Hemuli',
-   colors:'8e2c34:36 bfc8da:20 ad7f88:15 e1ded9:12 d36957:10 f5d55d:4 d89447:4'}
+   colors:'8e2c34:36 bfc8da:20 ad7f88:15 e1ded9:12 d36957:10 f5d55d:4 d89447:4'},
+  {id:'rantapaiva', name:'Rantapäivä', character:'Muumiperhe', years:'2025', color:'lila', tint:'#b3adce', motif:'sun', min:null, max:null, slug:'rantapaiva-2025', who:'Muumimamma, Muumipappa, Muumipeikko, Niiskuneiti ja Hosuli',
+   colors:'ebeae5:29 b3adce:25 cee8e0:20 cac4c9:9 696866:7 959692:6 413f3e:4'},
+  {id:'muumin-paiva-2025', name:'Muumin päivä 2025', character:'Muumiperhe', years:'2025', color:'vihreä', tint:'#859887', motif:'flower', min:null, max:null, slug:'muumin-paiva-2025', who:'Muumipeikko, Muumimamma, Nipsu ja Tulppaana',
+   colors:'eae7df:23 cbd7c8:21 a7b5a5:14 3b5947:14 859887:13 5e7666:10 ecdabd:6'},
+  {id:'kotona-viimein', name:'Kotona viimein', character:'Muumiperhe', years:'2025', color:'vaaleanpunainen ja sininen', tint:'#8dacc7', motif:'heart', min:null, max:null, slug:'kotona-viimein-2025', who:'Muumimamma, Muumipappa, Muumipeikko ja Pikku Myy',
+   colors:'e3e2de:34 d9b5b4:20 8dacc7:15 81a3c4:13 b0aca6:8 5f6061:7 1f1f1f:3'},
+  {id:'ooppera', name:'Ooppera', character:'Muumipeikko', years:'2025', color:'keltainen', tint:'#e2d26d', motif:'star', min:null, max:null, slug:'ooppera-2025', who:'Muumipeikko, Muumimamma, Miisa, Nuuskamuikkunen ja Pikku Myy',
+   colors:'eae7de:42 e2d26d:12 736e62:11 ada89d:10 282623:10 ded087:9 e6ddaf:6'},
+  {id:'makihyppy', name:'Mäkihyppy', character:'Talvimuki', years:'2024', color:'vaaleansininen', tint:'#96c4e2', motif:'snow', min:null, max:null, slug:'makihyppy-2024', who:'Muumipeikko, Niiskuneiti, Pikku Myy ja Samu',
+   colors:'96c4e2:47 d4d5d8:22 74808e:9 3a4438:7 1a1c1f:7 436f4b:6'},
+  {id:'marjassa', name:'Marjassa', character:'Muumiperhe', years:'2024', color:'turkoosi', tint:'#85a5a4', motif:'leaf', min:null, max:null, slug:'marjassa-2024', who:'Muumimamma, Muumipappa, Muumipeikko, Niiskuneiti ja Pikku Myy',
+   colors:'cbdce0:33 85a5a4:17 edd0b5:15 a198d5:14 403c45:11 8a7872:8 cbb360:3'},
+  {id:'muumin-paiva-2024', name:'Muumin päivä 2024', character:'Muumipeikko', years:'2024', color:'vihreä', tint:'#bec68b', motif:'sun', min:null, max:null, slug:'muumin-paiva-2024', who:'Muumipeikko, Niiskuneiti ja Nuuskamuikkunen',
+   colors:'bec68b:24 7b98ab:17 d4d7db:16 2a2e3b:13 4f5c70:11 798eca:9 6f745f:9'},
+  {id:'maenlasku', name:'Mäenlasku', character:'Talvimuki', years:'2023', color:'valkoinen', tint:'#e8e6e5', motif:'snow', min:null, max:null, slug:'maenlasku-2023', who:'Muumipeikko, Muumipappa, herra Virkkunen, Edward ja Samu',
+   colors:'e8e6e5:53 c5c3c3:18 979998:14 717172:9 29282c:4'},
+  {id:'puutarhajuhlat', name:'Puutarhajuhlat', character:'Muumiperhe', years:'2023', color:'keltainen', tint:'#efd55b', motif:'flower', min:null, max:null, slug:'puutarhajuhlat', who:'Muumimamma, Muumipappa, Muumipeikko, Haisuli, Niiskuneiti ja Pikku Myy',
+   colors:'ddd6d5:22 d6d67c:18 766843:18 efd55b:16 2e6c0f:10 221a0c:9 99b432:7'},
+  {id:'merituuli', name:'Merituuli', character:'Muumiperhe', years:'2023', color:'valkoinen', tint:'#b1b7d2', motif:'sail', min:null, max:null, slug:'merituuli', who:'Muumimamma, Muumipappa, Muumipeikko ja Pikku Myy',
+   colors:'e7e6e5:45 cdcdce:16 919ac5:10 b1b7d2:9 7985c4:8 5462ae:7 6c76a8:5'}
 ].map(m => ({...m, priceYear:m.min == null ? null : 2023, url:m.slug ? SRC + m.slug + '/' : ''}));
 const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turkoosi','nipsu-ruskea','niiskuneiti-lila','muumipappa-purjehtii'];
 
