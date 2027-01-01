@@ -821,8 +821,8 @@ function renderCatalog(){
 function render(){
   const all = db.mugs, n = all.reduce((s, m) => s + m.qty, 0), priced = all.filter(hasPrice), miss = all.length - priced.length;
   $('s-count').textContent = n + (n === 1 ? ' muki' : ' mukia');
-  $('s-value').textContent = total(all);
-  $('s-label').textContent = miss ? `koko kokoelman arvo, ${miss} ilman hintaa` : 'koko kokoelman arvo';
+  $('s-value').textContent = priced.length ? total(all) : '–';
+  $('s-label').textContent = priced.length ? estimate(priced) + (miss ? `, ${priced.length}/${all.length} mukista` : '') : 'ei vielä hinta-arvioita';
   $('samplenote').hidden = !all.some(m => m.sample);
   renderSyncNote();
   /* Tyhjällä hyllyllä ei ole haettavaa eikä arvoa */
@@ -1110,11 +1110,13 @@ function openSettings(){
 }
 /* ---------- Koko kokoelman arvo ---------- */
 const total = l => { const p = l.filter(hasPrice), f = g => Math.round(p.reduce((s, m) => s + g(m) * m.qty, 0)); return range(f(m => m.min ?? m.max), f(m => m.max ?? m.min)); };
+/* Minkä vuoden hintoja summassa on. Itse annetun hinnan vuosi on se, jolloin se tallennettiin. */
+const estimate = l => { const y = l.map(m => m.priceYear).filter(Boolean), a = Math.min(...y), b = Math.max(...y); return !y.length ? 'arvio' : a === b ? `arvio ${a}` : `arvio ${a}–${b}`; };
 const paidSum = l => l.reduce((s, m) => s + (m.paid || 0), 0);
 function openValue(){
   const all = db.mugs, priced = all.filter(hasPrice), bought = all.filter(m => m.paid != null), both = bought.filter(hasPrice), top = [...priced].sort(SORT.value).slice(0, 5);
   openSheet('value', 'Kokoelman arvo', `
-    <div class="figure"><div class="big">${total(all)}</div><p>Koko kokoelman arvioitu hintahaarukka</p></div>
+    <div class="figure"><div class="big">${total(all)}</div><p>Koko kokoelman hintahaarukka${priced.length ? `, ${estimate(priced)}` : ''}</p></div>
     <p class="hint">Mukana ${priced.length}/${all.length} mukia, joilla on hinta-arvio. Tuplat lasketaan kappaleittain.${all.some(m => m.sample) ? ' Luvussa on myös esimerkkimukeja.' : ''} Arviot ovat suuntaa-antavia, ja luettelon hinnat ovat vuodelta 2023.</p>
     <div class="box"><b>Hankintahinnat</b>${bought.length ? `<dl><dt>Maksettu yhteensä</dt><dd>${nf(paidSum(bought))} €</dd><dt>Tiedossa</dt><dd>${bought.length}/${all.length} mukia</dd>${both.length ? `<dt>Samojen mukien arvio</dt><dd>${total(both)}${both.length < bought.length ? ` (maksettu ${nf(paidSum(both))} €)` : ''}</dd>` : ''}</dl>` : '<p>Et ole vielä merkinnyt hankintahintoja. Voit lisätä hinnan mukin tietoihin kohdasta Muokkaa.</p>'}</div>
     ${top.length ? `<div class="box"><b>Arvokkaimmat</b>${top.map(m => line(m, `<strong>${price(m)}</strong>`)).join('')}</div>` : ''}`);
