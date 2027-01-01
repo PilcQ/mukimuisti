@@ -19,7 +19,7 @@
 --card:light-dark(#ffffff,#1b3238);--fill:light-dark(#eef6f5,#223d43);--shelf:light-dark(#e9cfa9,#7d6546);
 --hot:light-dark(#c72f5c,#ff8fae);--onhot:light-dark(#ffffff,#33000f);
 --warn:light-dark(#ffd9df,#5c1d30);--warnink:light-dark(#7d0f31,#ffe1e8);
---ok:light-dark(#dcefc9,#274a2c);--okink:light-dark(#234d16,#dcf5d2);--butter:light-dark(#fff0b8,#4b4220)}
+--butter:light-dark(#fff0b8,#4b4220)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -88,8 +88,8 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 .line strong{font-size:15px;font-weight:600;white-space:nowrap}
 .thumb{width:44px;height:44px;border-radius:12px;background:var(--fill);overflow:hidden;display:grid;place-items:center}
 .thumb img{width:100%;height:100%;object-fit:cover}.thumb svg{width:34px}
-.cat{border-bottom:1.5px solid var(--line)}.cat .line{border:0;padding-bottom:0}.box .cat:last-child{border:0}
-.see{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;padding-right:16px}.cat .see{margin-left:56px}
+.cat{display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center;border-bottom:1.5px solid var(--line)}.cat .line{border:0}.box .cat:last-child{border:0}
+.see{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;padding-right:16px}.cat .see{width:44px;height:44px;padding:0;justify-content:center;border-radius:12px;background:var(--fill)}.box .cat .see{background:var(--card)}.see svg{width:22px;height:22px}
 .empty{text-align:center;padding:34px 28px;display:grid;gap:10px;justify-items:center}
 .empty svg{height:110px}
 
@@ -108,7 +108,7 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 .pad{padding:16px 18px;display:grid;gap:14px}
 .verdict{border-radius:24px;padding:18px;display:grid;grid-template-columns:92px 1fr;gap:4px 14px;align-items:center}
 .verdict.have{background:#8f1238;color:#fff}.verdict.have .main{background:#fff;color:#8f1238}
-.verdict.free{background:var(--ok);color:var(--okink)}
+.verdict.free{background:var(--fill)}
 .verdict.maybe{background:var(--butter);color:var(--ink)}
 .verdict .pic{grid-row:span 2;width:92px;height:92px;border-radius:18px;overflow:hidden;background:var(--card);display:grid;place-items:center}
 .pic img{width:100%;height:100%;object-fit:cover}.pic svg{width:70px}
@@ -116,8 +116,10 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 .verdict .two,.verdict>button{grid-column:1/-1;margin-top:10px}
 .verdict .alt{background:var(--card);color:var(--ink)}
 .tag{font-size:14px;font-weight:600;border-radius:12px;padding:5px 10px;white-space:nowrap}
-.tag.have{background:var(--warn);color:var(--warnink)}.tag.free{background:var(--ok);color:var(--okink)}
+.tag.have{background:var(--warn);color:var(--warnink)}
 
+.group{font-size:17px;margin-bottom:2px}.group.have{margin-bottom:4px}
+#v-shop .pad>.search{background:var(--card);box-shadow:inset 0 0 0 2px var(--ink)}#v-shop .pad>.search input{height:58px}
 #shopout .photo{height:118px}#shopout .photo svg{height:100px}
 
 /* lomakkeen lisätiedot */
@@ -205,8 +207,8 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
         <div class="pad">
           <div class="search"><span data-i="search"></span><input id="sq" type="search" placeholder="Nimi, väri, vuosi tai viivakoodi" aria-label="Pikahaku" autocomplete="off"></div>
           <div id="shopout" aria-live="polite" style="display:grid;gap:14px"></div>
-          <div class="two"><button class="main" id="b-code"><span data-i="code"></span>Viivakoodi</button><button class="main" id="b-scan"><span data-i="cam"></span>Ota kuva</button></div>
-          <button class="alt" id="b-scangal">Valitse kuva mukista</button>
+          <div class="two"><button class="alt" id="b-scan"><span data-i="cam"></span>Ota kuva</button><button class="alt" id="b-scangal"><span data-i="image"></span>Valitse kuva</button></div>
+          <div><button class="text" id="b-code" aria-describedby="code-hint" style="display:flex;align-items:center;gap:9px;margin:auto"><span class="see" data-i="code" style="min-height:0;padding:0"></span>Lue viivakoodi</button><p class="hint" id="code-hint" style="text-align:center">Tunnistaa mukit, joihin olet tallentanut viivakoodin.</p></div>
         </div>
       </section>
       <!-- Sama allekirjoitus kuin muissa Kulppa Labsin sovelluksissa. Kuvat ovat tiedostossa itsessään. -->
@@ -560,6 +562,7 @@ function fuzzyMatches(m, q){
 function search(list, q){ const hit = list.filter(m => matches(m, q)); return hit.length || !norm(q) ? hit : list.filter(m => fuzzyMatches(m, q)); }
 const I = {
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>', plus:'<path d="M12 4.5v15M4.5 12h15"/>',
+  image:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8.500" cy="10" r="1.500"/><path d="m4 17 5-4 3 2.500 4-4 4.500 4"/>',
   cam:'<path d="M3.5 8h4l1.6-2.5h5.8L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
   shelf:'<path d="M3 11h18M3 20.500h18M6 5h6v6H6zM12 6.500h2v3h-2M13 14.500h5v6h-5z"/>', bag:'<path d="M5 8h14l1 12.500H4zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
   sort:'<path d="M8 5v14M4.500 15.500 8 19l3.500-3.500M16 19V5M12.500 8.500 16 5l3.500 3.500"/>',
@@ -774,11 +777,12 @@ function render(){
 }
 const card = m => `<button class="mug" data-open="${esc(m.id)}"><div class="stage">${pic(m)}${m.qty > 1 ? `<span class="qty">${m.qty} kpl</span>` : ''}</div><div><b>${esc(m.name)}</b><small>${esc(m.years) || 'Vuosi puuttuu'}</small><strong>${price(m)}</strong></div></button>`;
 const line = (m, end, attr = `data-open="${esc(m.id)}"`) => `<button class="line" ${attr}><span class="thumb">${pic(m)}</span><span><b>${esc(m.name)}${m.qty > 1 ? ` (${m.qty} kpl)` : ''}</b><small>${esc([m.years, m.color].filter(Boolean).join(', ')) || 'Ei lisätietoja'}</small></span>${end}</button>`;
-const tag = own => own ? '<span class="tag have">Löytyy jo</span>' : '<span class="tag free">Ei löytynyt</span>';
+/* Vain oma muki merkitään. Merkki puuttuvasta mukista näyttäisi ostoluvalta, vaikka muki voi olla tallessa toisella nimellä. */
+const tag = own => own ? '<span class="tag have">Löytyy jo</span>' : '';
 
 /* Luettelon mukin sivulla on tuotekuva. Linkki on oma kohteensa rivin vieressä, koska rivin napautus valitsee mukin. */
-const photoLink = c => c.url ? `<a class="see" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="Katso kuva: ${esc(c.name)}, avautuu uuteen välilehteen">Katso kuva</a>` : '';
-const catLine = (c, end, attr) => `<div class="cat">${line(c, end, attr)}${photoLink(c)}</div>`;
+const photoLink = (c, text = 'Katso kuva') => c.url ? `<a class="see" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="Katso kuva: ${esc(c.name)}, avautuu uuteen välilehteen">${text}</a>` : '';
+const catLine = (c, end, attr) => `<div class="cat">${line(c, end, attr)}${photoLink(c, icon('image'))}</div>`;
 
 function verdict(c){
   const own = c.owned || ownedBy(c), near = own ? [] : nearOwn(c, $('sq').value);
@@ -792,8 +796,6 @@ function verdict(c){
 const unknownCode = c => `<div class="box"><h2 style="font-size:20px">Viivakoodi ei ole vielä tuttu</h2><p>Koodia ${c} ei ole tallennettu yhteenkään mukiisi. Muki voi silti olla kokoelmassasi, joten hae se vielä nimellä. Voit samalla tallentaa koodin mukiin.</p></div>`;
 function renderShop(){
   const out = $('shopout'), q = $('sq').value.trim(), typed = /^[\d\s-]{8,}$/.test(q);
-  /* Kun vastaus on näkyvissä, skannauspainikkeet eivät kilpaile sen kanssa huomiosta */
-  for (const id of ['b-code', 'b-scan']) $(id).className = q || chosen || scan || code ? 'alt' : 'main';
   if (!chosen && !scan && typed) {
     const c = normCode(q), own = byCode(c);
     out.innerHTML = own ? verdict({...own, owned:own}) : c ? unknownCode(c) + `<button class="main" data-usecode="${c}">Hae muki nimellä</button><button class="alt" data-addcode="${c}">Lisää uutena mukina</button>` : '<p class="hint">Viivakoodissa on 8, 12 tai 13 numeroa. Tarkista, että kaikki numerot ovat oikein.</p>';
@@ -812,8 +814,8 @@ function renderShop(){
   if (typo) [mine, rest] = find(fuzzyMatches);
   if (!mine.length && !rest.length) { out.innerHTML = `<div class="box"><h2 style="font-size:20px">Kokoelmastasi ei löytynyt osumaa</h2><p>Mukia ”${esc(q)}” ei ole myöskään luettelossa. Tarkista kirjoitusasu tai kokeile hahmon nimeä.</p></div><button class="alt" data-addname>Lisää se uutena mukina</button>`; return; }
   out.innerHTML = !typo && mine.length + rest.length === 1 ? verdict(mine[0] ? {...mine[0], owned:mine[0]} : rest[0])
-    : (typo ? `<p><b>Tarkoititko jotain näistä?</b> Haulla ”${esc(q)}” ei löytynyt tarkkaa osumaa.</p>` : '') + (mine.length ? `<div class="alert" role="alert">${mine.length === 1 ? 'Kokoelmastasi löytyy jo 1 osuma' : `Kokoelmastasi löytyy jo ${mine.length} osumaa`}</div>` : '')
-      + `<div>${mine.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}${rest.map(c => catLine(c, tag(false), `data-choose="${esc(c.id)}"`)).join('')}</div>` + (typo ? '<button class="alt" data-addname>Ei mikään näistä, lisää uutena</button>' : '');
+    : (typo ? `<p><b>Tarkoititko jotain näistä?</b> Haulla ”${esc(q)}” ei löytynyt tarkkaa osumaa.</p>` : '') + (mine.length ? `<div><h2 class="alert group have" role="alert">Sinulla on: ${mine.length} ${mine.length === 1 ? 'osuma' : 'osumaa'}</h2>${mine.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}</div>` : typo ? '' : '<p>Omista mukeistasi ei löytynyt osumaa tällä haulla.</p>')
+      + (rest.length ? `<div><h2 class="group">${mine.length ? 'Muut luettelossa' : 'Luettelossa'}: ${rest.length}</h2>${rest.map(c => catLine(c, '', `data-choose="${esc(c.id)}"`)).join('')}</div>` : '') + (typo ? '<button class="alt" data-addname>Ei mikään näistä, lisää uutena</button>' : '');
 }
 async function startScan(photo, second, who = ''){
   const s = scan = {photo, photos:second ? [photo, second] : [photo], busy:true, hits:[], who}; chosen = null; $('sq').value = ''; renderShop();

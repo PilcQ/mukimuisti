@@ -11,7 +11,7 @@ Kuvissa on esimerkkitietoja.
 ## Ominaisuudet
 
 - **Kokoelma** ruudukkona tai listana. Hae nimellä, värillä, hahmolla, vuodella tai viivakoodilla, ja suodata ja järjestä mukit.
-- **Kauppatila** kertoo, löytyykö muki jo kokoelmastasi. Hae kirjoittamalla tai viivakoodilla. Kuvasta saat ehdotuksia värien ja niiden osuuksien perusteella. Haku sietää kirjoitusvirheitä ja näyttää saman hahmon omat mukisi, jos tarkkaa nimeä ei löydy.
+- **Kauppatila** kertoo, löytyykö muki jo kokoelmastasi. Hae kirjoittamalla tai viivakoodilla. Tulokset ovat ryhmissä: ensin omat mukisi, sitten muut luettelon mukit. Kuvasta saat ehdotuksia värien ja niiden osuuksien perusteella. Haku sietää kirjoitusvirheitä ja näyttää saman hahmon omat mukisi, jos tarkkaa nimeä ei löydy.
 - **Viivakoodi** luetaan kameralla tai kuvasta, tai numerot voi kirjoittaa. Sovellus tunnistaa koodit, jotka olet tallentanut omiin mukeihisi. Luettelossa ei ole koodeja valmiina.
 - **Koko kokoelman hintahaarukka** näkyy yläreunassa. Napauta sitä, niin näet myös hankintahinnat ja arvokkaimmat mukit.
 - **Mukin tiedot:** kuva, julkaisuvuodet, väri, hahmo, hinta-arvio, hankintahinta, määrä, kunto, tarra, viivakoodi ja muistiinpanot. Vain nimi on pakollinen. Lisäyslomakkeessa näkyvät heti nimi, kuva ja määrä, ja muut ovat Lisätiedot-kohdassa.
