@@ -420,7 +420,27 @@ const MUG_CATALOG_DB = [
   {id:'loikoilua', name:'Loikoilua', character:'Muumiperhe', years:'2020', color:'vihreä', tint:'#e4e99d', motif:'leaf', min:null, max:null, slug:'loikoilua-2020', who:'Muumipeikko, Muumipappa, Muumimamma ja Niiskuneiti',
    colors:'e4e99d:30 f3e5df:27 4d6c29:13 a99d97:8 8dac11:8 979e70:7 6c5d50:7'},
   {id:'tykkylumi', name:'Tykkylumi', character:'Talvimuki', years:'2019–2020', color:'sininen', tint:'#5c8eb1', motif:'snow', min:null, max:null, slug:'tykkylumi', who:'Muumipeikko ja Pikku Myy',
-   colors:'ebebe8:40 5c8eb1:16 90b9d7:13 d0cdce:12 95a1b0:8 2f5068:6 6f7788:5'}
+   colors:'ebebe8:40 5c8eb1:16 90b9d7:13 d0cdce:12 95a1b0:8 2f5068:6 6f7788:5'},
+  {id:'iltauinti', name:'Iltauinti', character:'Talvimuki', years:'2019', color:'vaaleanpunainen ja keltainen', tint:'#efd0be', motif:'sun', min:null, max:null, slug:'iltauinti-2019', who:'Muumipeikko, Muumipappa, Muumimamma, Niiskuneiti, Samu ja Pikku Myy',
+   colors:'ebe7df:35 efd0be:27 eecd60:15 a49489:11 5b493e:7 8f4c4b:3 3b551f:3'},
+  {id:'keltainen-0-4-l', name:'Keltainen 0,4 l', character:'Muumimamma ja Mymmeli', years:'2021–', color:'keltainen', tint:'#f8e592', motif:'sun', min:null, max:null, slug:'mukikeltainen',
+   colors:'f8e592:40 e6e5e1:21 a9a8a3:10 70726d:9 d8bc48:7 9b915b:6 3a3c39:6'},
+  {id:'sininen-0-4-l', name:'Sininen 0,4 l', character:'Muumiperhe', years:'2021–', color:'sininen', tint:'#6abbeb', motif:'sun', min:null, max:null, slug:'muki-sininen-04l', who:'Muumipeikko, Muumimamma ja Muumipappa',
+   colors:'6abbeb:54 eaebe9:15 208ac9:10 a9aeb2:6 4c7a94:6 182732:5 787c7d:4'},
+  {id:'vihrea-0-4-l', name:'Vihreä 0,4 l', character:'Muumipappa', years:'2022–', color:'vihreä', tint:'#95c19c', motif:'leaf', min:null, max:null, slug:'muki-vihrea-04l-2022',
+   colors:'0f0f0b:26 95c19c:21 e7e4de:15 6e6e65:11 a1a099:10 3e4137:9 759a73:7'},
+  {id:'roosa-0-4-l', name:'Roosa 0,4 l', character:'Muumipeikko ja Niiskuneiti', years:'2022–', color:'vaaleanpunainen', tint:'#ea777e', motif:'flower', min:null, max:null, slug:'muki-vihrea-04l-2022-2', who:'Muumipeikko, Mymmeli, Niiskuneiti ja Pikku Myy',
+   colors:'ea777e:38 eae5df:25 cb5055:13 baada8:9 7e756e:7 995858:5 3e302a:4'},
+  {id:'keltainen', name:'Keltainen', character:'Muumimamma ja Mymmeli', years:'1990–1993', color:'keltainen', tint:'#f2db85', motif:'sun', min:null, max:null, slug:'keltainen',
+   colors:'f2db85:51 e4e3db:13 d4bc60:9 3b3429:8 a7a399:7 68655c:7 776838:5'},
+  {id:'roosa', name:'Roosa', character:'Muumipeikko ja Niiskuneiti', years:'1990–1993', color:'vaaleanpunainen', tint:'#df949b', motif:'flower', min:null, max:null, slug:'roosa', who:'Muumipeikko, Niiskuneiti, Mymmeli ja Pikku Myy',
+   colors:'d4ccc8:32 efeeea:21 df949b:14 a9545c:13 9f8f8d:8 5d4e4c:7 1d1615:6'},
+  {id:'sininen', name:'Sininen', character:'Muumiperhe', years:'1990–1996', color:'sininen', tint:'#7cafd5', motif:'sun', min:null, max:null, slug:'sininen-maalaavat-muumit', who:'Muumipappa, Muumimamma ja Muumipeikko',
+   colors:'7cafd5:40 5a90bc:23 e5e4de:16 415b72:6 9ea19f:5 61615f:5 20252b:5'},
+  {id:'vihrea', name:'Vihreä', character:'Muumipappa', years:'1990–1993', color:'vihreä', tint:'#87aa7a', motif:'leaf', min:null, max:null, slug:'vihrea',
+   colors:'87aa7a:28 ebe9e4:19 2c261f:18 535145:11 698e5d:10 c0bdb3:7 817d73:7'},
+  {id:'yksin-kotona', name:'Yksin kotona', character:'Muumipeikko', years:'2019', color:'sininen', tint:'#5b7b97', motif:'moon', min:null, max:null, slug:'yksin-kotona', who:'Muumipeikko, Nipsu, Nuuskamuikkunen ja Mörkö',
+   colors:'5b7b97:23 28455a:15 122524:15 8ba1b6:14 555c4f:14 857846:11 cda652:8'}
 ].map(m => ({...m, priceYear:m.min == null ? null : 2023, url:m.slug ? SRC + m.slug + '/' : ''}));
 const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turkoosi','nipsu-ruskea','niiskuneiti-lila','muumipappa-purjehtii'];
 
