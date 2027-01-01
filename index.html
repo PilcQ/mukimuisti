@@ -1016,6 +1016,7 @@ function openForm(m, editId = ''){
     <button class="main" data-identify id="d-id">Ehdota värin perusteella</button>
     <div id="d-hits" aria-live="polite"></div>
     ${field('d-qty', 'Määrä, kpl', m.qty || 1, 'type="number" min="1" inputmode="numeric"')}
+    <label for="d-notes">Muistiinpanot<textarea id="d-notes" placeholder="Keneltä sait, mistä ostit, muuta muistettavaa">${esc(m.notes)}</textarea></label>
     <details class="more" id="d-more" ${editId ? 'open' : ''}><summary><span><b>Lisätiedot</b><span class="hint" id="d-moretext"></span></span>${icon('down')}</summary><div>
     <div class="two">${field('d-years', 'Julkaisuvuodet', m.years, 'placeholder="2015–2021"')}${field('d-color', 'Väri', m.color)}</div>
     ${field('d-char', 'Hahmo', m.character)}
@@ -1026,8 +1027,7 @@ function openForm(m, editId = ''){
     <label for="d-cond">Kunto<select id="d-cond"><option value="">Ei merkitty</option>${Object.entries(CONDITIONS).map(([k, c]) => `<option value="${k}" ${k === m.condition ? 'selected' : ''}>${c[0]}</option>`).join('')}</select></label>
     <p class="hint" id="d-condhint" aria-live="polite"></p>
     <label class="check"><input type="checkbox" id="d-sticker" ${m.sticker ? 'checked' : ''}>Tarra tallella</label>
-    <div class="codeline">${field('d-codes', 'Viivakoodi', codeList(m.codes).join(', '), 'inputmode="numeric" placeholder="Numerot viivojen alta"')}<button class="alt" data-scancode>${icon('code')}Skannaa</button></div>
-    <label for="d-notes">Muistiinpanot<textarea id="d-notes" placeholder="Ostopaikka, pohjaleima, muuta muistettavaa">${esc(m.notes)}</textarea></label></div></details>`,
+    <div class="codeline">${field('d-codes', 'Viivakoodi', codeList(m.codes).join(', '), 'inputmode="numeric" placeholder="Numerot viivojen alta"')}<button class="alt" data-scancode>${icon('code')}Skannaa</button></div></div></details>`,
     `<button class="main" data-save>${editId ? 'Tallenna muutokset' : 'Tallenna kokoelmaan'}</button>`);
   drawDraft(); draft.start = formState();
 }
@@ -1039,7 +1039,7 @@ function drawDraft(){
     : '';
   $('d-condhint').textContent = CONDITIONS[$('d-cond').value]?.[1] || 'Uudenveroinen: ei käytön jälkiä. Hyvä: vähän jälkiä. Käytetty: selviä jälkiä, mutta ehjä. Vaurioitunut: särö, lohkeama tai korjaus.';
   const v = k => $('d-' + k).value.trim(), min = num(v('min')), max = num(v('max'));
-  $('d-moretext').textContent = [v('years'), v('color'), min != null || max != null ? price({min, max}) : '', CONDITIONS[v('cond')]?.[0], v('codes') && 'viivakoodi'].filter(Boolean).join(', ') || 'Vuodet, hinta, kunto, viivakoodi ja muistiinpanot';
+  $('d-moretext').textContent = [v('years'), v('color'), min != null || max != null ? price({min, max}) : '', CONDITIONS[v('cond')]?.[0], v('codes') && 'viivakoodi'].filter(Boolean).join(', ') || 'Vuodet, hinta, kunto ja viivakoodi';
   const dup = duplicate();
   $('d-dup').innerHTML = dup ? `<p class="alert">Löytyy jo kokoelmastasi! ${esc(dup.name)}, ${dup.qty} kpl.</p>` : '';
 }
