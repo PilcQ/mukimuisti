@@ -68,6 +68,7 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:44px;disp
 .seg{display:flex;background:var(--fill);border-radius:14px;padding:3px}
 .seg button{min-height:40px;font-size:15px;font-weight:600;border-radius:11px}
 .seg [aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgb(0 40 50/.22)}
+.tabs{margin:12px 18px 0}.tabs button{flex:1;padding:0 6px}.tabs [aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--soft)}
 select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 10px;max-width:170px;font-size:15px}
 .note{justify-content:space-between;margin:12px 18px 0;background:var(--butter);border-radius:16px;padding:0 2px 0 14px;font-size:14px;display:flex;align-items:center;gap:4px}
 .note button{font-weight:600;flex:none;text-decoration:underline}
@@ -130,6 +131,9 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 .more summary b{display:block;font-weight:600}
 .more summary svg{width:22px;height:22px;flex:none}.more[open] summary svg{transform:rotate(180deg)}
 .more>div{display:grid;gap:14px;padding:6px 14px 16px}
+.wish{width:44px;padding:0;display:grid;place-items:center;border-radius:12px;color:var(--hot)}.wish svg{width:24px;height:24px}.wish[aria-pressed=true] svg{fill:currentColor}
+.cat.can{grid-template-columns:1fr auto auto}
+.tag.wished{background:var(--butter);color:var(--ink)}
 #d-sugg:empty,#d-dup:empty,#d-hits:empty{display:none}
 
 /* vahvistus */
@@ -192,6 +196,7 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
         </div>
         <div class="note" id="samplenote"><span>Mukana on esimerkkimukeja.</span><button id="b-clear">Poista ne</button></div>
         <div class="note" id="syncnote" hidden><span id="syncnote-text"></span><button id="b-sync"></button></div>
+        <div class="seg tabs" id="tabs" role="group" aria-label="Näytä"><button data-tab="own">Omat</button><button data-tab="miss">Puuttuvat</button><button data-tab="wish">Toivelista</button></div>
         <div class="tools" id="tools">
           <div class="find"><div class="search"><span data-i="search"></span><input id="q" type="search" placeholder="Nimi, väri tai vuosi" aria-label="Hae kokoelmasta" autocomplete="off"></div><button class="icon" id="b-view" aria-label="Järjestys ja näkymä" aria-expanded="false" aria-controls="viewrow"><span data-i="sort"></span></button></div>
           <div class="row" id="viewrow" hidden>
@@ -258,7 +263,7 @@ dt{color:var(--soft)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
    Vain faktatietoja. Nimet ja vuodet tarkistetaan valmistajan ja moomin.comin listoista.
    Hinnat: Muumimukit.comin hinta-arviot, jotka sivusto on merkinnyt vuodelle 2023. Muilla mukeilla min ja max ovat null, ja url vie hinta-arvioon.
    colors = mukin rungon värit ja niiden osuudet prosentteina, mitattu tuotekuvista. who = kuvan hahmot, jos character ei kerro niitä.
-   tint ja motif ovat tämän sovelluksen omaa paikkamerkkiä varten. */
+   tint on piirroksen pohjaväri. motif on vanhan piirroksen symboli: sitä ei näytetä, mutta kenttä säilyy tallennetuissa mukeissa. */
 const SRC = 'https://www.muumimukit.com/';
 const MUG_CATALOG_DB = [
   {id:'rakkaus', name:'Rakkaus', character:'Muumipeikko ja Niiskuneiti', years:'1996–', color:'vaaleanpunainen', tint:'#dccaca', motif:'heart', min:5, max:15, slug:'rakkaus',
@@ -582,6 +587,7 @@ function fuzzyMatches(m, q){
 function search(list, q){ const hit = list.filter(m => matches(m, q)); return hit.length || !norm(q) ? hit : list.filter(m => fuzzyMatches(m, q)); }
 const I = {
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>', plus:'<path d="M12 4.5v15M4.5 12h15"/>',
+  heart:'<path d="M12 20C5 15 3.500 11.500 3.500 8.800A4.500 4.500 0 0 1 12 6.800a4.500 4.500 0 0 1 8.500 2C20.500 11.500 19 15 12 20z"/>',
   image:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8.500" cy="10" r="1.500"/><path d="m4 17 5-4 3 2.500 4-4 4.500 4"/>',
   cam:'<path d="M3.5 8h4l1.6-2.5h5.8L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.4"/>', close:'<path d="m6 6 12 12M18 6 6 18"/>',
   shelf:'<path d="M3 11h18M3 20.500h18M6 5h6v6H6zM12 6.500h2v3h-2M13 14.500h5v6h-5z"/>', bag:'<path d="M5 8h14l1 12.500H4zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/>',
@@ -592,20 +598,19 @@ const I = {
   gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>'
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
-const MOTIF = {
-  heart:'<path d="M50 74C20 54 32 36 42 38c5 1 8 7 8 7s3-6 8-7c10-2 22 16-8 36z"/>',
-  snow:'<path d="M50 36v36M34 45l32 18M66 45 34 63" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
-  star:'<path d="m50 34 6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z"/>',
-  leaf:'<path d="M34 70c-4-24 12-34 34-34 0 24-12 36-34 34z"/>',
-  flower:'<circle cx="50" cy="42" r="8"/><circle cx="62" cy="51" r="8"/><circle cx="57" cy="65" r="8"/><circle cx="43" cy="65" r="8"/><circle cx="38" cy="51" r="8"/>',
-  drop:'<path d="M50 34c12 16 15 21 15 26a15 15 0 0 1-30 0c0-5 3-10 15-26z"/>',
-  moon:'<path d="M58 36a20 20 0 1 0 12 28 17 17 0 0 1-12-28z"/>',
-  sun:'<circle cx="50" cy="54" r="15"/>',
-  sail:'<path d="M48 34v28H30zM53 40v22h15zM30 67h40l-7 8H37z"/>'
+/* Piirros kertoo mukin värit, ei kuvitusta: pohjaväri ylhäällä ja muut mitatut värit raitoina osuuksien mukaan.
+   Symbolia ei ole, koska se näyttäisi mukin oikealta kuvalta. Mukeilla, joita ei ole luettelossa, on vain pohjaväri. */
+const stripes = (m, tint) => {
+  const c = m.colors ? m : MUG_CATALOG_DB.find(x => x.id === m.catalogId && x.tint === m.tint); if (!c) return '';
+  const rgb = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])) > 48;
+  const list = []; for (const [h, n] of c.colors.split(' ').map(x => x.split(':'))) if ([tint.slice(1), ...list.map(x => x[0])].every(o => far(h, o))) list.push([h, +n]);
+  const top = list.slice(0, 4), sum = top.reduce((t, x) => t + x[1], 0), H = Math.min(46, sum * .7); let y = 88 - H;
+  return top.map(([h, n]) => { const d = H * n / sum, out = `<path d="M10 ${y.toFixed(1)}h80v${d.toFixed(1)}H10z" fill="#${h}"/>`; y += d; return out; }).join('');
 };
+let svgId = 0;
 const mugSVG = m => {
-  const t = /^#[0-9a-f]{6}$/i.test(m.tint) ? m.tint : '#dccfc4';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 100" aria-hidden="true"><path d="M80 32h9a17 17 0 0 1 0 38h-9" fill="none" stroke="${t}" stroke-width="9"/><path d="M80 32h9a17 17 0 0 1 0 38h-9" fill="none" stroke="#000" stroke-opacity=".13" stroke-width="9"/><path d="M16 14h68v68a18 18 0 0 1-18 18H34a18 18 0 0 1-18-18z" fill="${t}"/><path d="M70 14h14v68a18 18 0 0 1-18 18h-9c8-2 13-9 13-18z" fill="#000" opacity=".12"/><ellipse cx="50" cy="14" rx="34" ry="7" fill="#fff"/><ellipse cx="50" cy="15" rx="29" ry="4.500" fill="#000" opacity=".16"/><g fill="#fff" fill-opacity=".85" transform="translate(-4 2)">${MOTIF[m.motif] || MOTIF.sun}</g></svg>`;
+  const t = /^#[0-9a-f]{6}$/i.test(m.tint) ? m.tint : '#dccfc4', id = 'mk' + svgId++, body = 'M16 14h68v68a18 18 0 0 1-18 18H34a18 18 0 0 1-18-18z';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 100" aria-hidden="true"><clipPath id="${id}"><path d="${body}"/></clipPath><path d="M80 32h9a17 17 0 0 1 0 38h-9" fill="none" stroke="${t}" stroke-width="9"/><path d="M80 32h9a17 17 0 0 1 0 38h-9" fill="none" stroke="#000" stroke-opacity=".13" stroke-width="9"/><path d="${body}" fill="${t}"/><g clip-path="url(#${id})">${stripes(m, t)}</g><path d="M70 14h14v68a18 18 0 0 1-18 18h-9c8-2 13-9 13-18z" fill="#000" opacity=".12"/><ellipse cx="50" cy="14" rx="34" ry="7" fill="#fff"/><ellipse cx="50" cy="15" rx="29" ry="4.500" fill="#000" opacity=".16"/></svg>`;
 };
 const pic = m => m.photo ? `<img src="${esc(m.photo)}" alt="Oma kuva: ${esc(m.name)}">` : mugSVG(m);
 const COLORS = {punainen:'#dc5048', sininen:'#5b93cf', vaaleansininen:'#a9d3ea', tummansininen:'#34508a', vihrea:'#a5cf8b', tummanvihrea:'#3f7a5c', turkoosi:'#5dc1bd', lila:'#b698d8', violetti:'#8467b0', roosa:'#efb3c0', vaaleanpunainen:'#f3b9c8', pinkki:'#e57fa3', keltainen:'#f2cf5b', oranssi:'#eb9550', aprikoosi:'#f3b78d', ruskea:'#a0714f', harmaa:'#a3a8ae', valkoinen:'#eef0ef', musta:'#3a3d42', beige:'#dccfb4'};
@@ -698,14 +703,19 @@ const SYNC = (() => {
   }
   /* Selaimen muisti on rajallinen: tililtä tulleet kuvat voi jättää tilille */
   const dropPhotos = (mugs, ids, pending) => { const drop = new Set(ids.filter(id => !pending.includes(id))); return mugs.map(m => drop.has(m.id) && m.photo ? {...m, photo:'', photoLater:true} : m); };
-  return {track, batch, apply, twins, attach, dropPhotos};
+  /* Toivelista synkronoituu mukien joukossa. Tunniste on toive:<luettelon id>, ja siitä toive tunnistetaan aina,
+     myös jos vanha sovellusversio on tallentanut sen mukina. Nimessä on "Toive", jotta vanha versio ei pidä sitä omana mukina. */
+  const WISH = 'toive:';
+  const pack = (mugs, wishes, name, clean) => [...mugs, ...wishes.map(id => clean({id:WISH + id, name:'Toive: ' + name(id), added:1}))];
+  const unpack = items => ({mugs:items.filter(m => !m.id.startsWith(WISH)), wishes:[...new Set(items.filter(m => m.id.startsWith(WISH)).map(m => m.id.slice(WISH.length)))]});
+  return {track, batch, apply, twins, attach, dropPhotos, pack, unpack};
 })();
 /* SYNC:loppu */
 
 /* ---------- Tallennus ---------- */
 const KEY = 'mukimuisti.v1';
 let canStore = true;
-let db = {mugs:null, layout:'grid', sort:'new', sync:null};
+let db = {mugs:null, wishes:[], layout:'grid', sort:'new', sync:null};
 const photoOk = p => /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(p || '') ? p : '';
 const num = v => { const s = String(v ?? '').replace(/\s/g, '').replace(',', '.'); return s === '' || !isFinite(s) || +s < 0 ? null : +s; };
 /* Kuntoluokat. Kunto ei muuta hintahaarukkaa, koska luotettavaa kerrointa ei ole. */
@@ -730,6 +740,10 @@ const fromCatalog = c => clean({...c, id:uid(), catalogId:c.id});
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.mugs)) db = {...db, ...s, mugs:s.mugs.filter(m => m && m.name).map(clean)}; } catch (e) {}
 /* Uusi käyttäjä aloittaa tyhjästä hyllystä. Esimerkit saa näkyviin tyhjän hyllyn painikkeesta. */
 if (!db.mugs) db.mugs = [];
+/* Toivelista on lista luettelon tunnisteita */
+const wishIds = l => [...new Set((Array.isArray(l) ? l : []).filter(x => typeof x === 'string' && x && x.length < 90))];
+{ const u = SYNC.unpack(db.mugs); db.mugs = u.mugs; db.wishes = wishIds([...wishIds(db.wishes), ...u.wishes]); }
+const packed = (d = db) => SYNC.pack(d.mugs, d.wishes, id => MUG_CATALOG_DB.find(c => c.id === id)?.name || id, clean);
 const sampleMugs = () => SAMPLES.map((id, i) => ({...fromCatalog(MUG_CATALOG_DB.find(c => c.id === id)), sample:true, added:Date.now() - i}));
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(db)); canStore = true; return true; }
@@ -738,8 +752,8 @@ function save(){
 const readSync = s => s && typeof s.owner === 'string' && typeof s.epoch === 'string' && Array.isArray(s.pending) && s.at ? {owner:s.owner, epoch:s.epoch, seq:+s.seq || 0, at:s.at, pending:s.pending} : null;
 db.sync = readSync(db.sync);
 /* Muutos perutaan, jos se ei mahdu muistiin: käyttäjä ei saa luulla mukin tallentuneen. */
-function commit(mugs){
-  const old = db; db = {...db, mugs, sync:db.sync && SYNC.track(db.sync, db.mugs, mugs, Date.now())};
+function commit(mugs, wishes = db.wishes){
+  const old = db, next = {...db, mugs, wishes}; db = {...next, sync:db.sync && SYNC.track(db.sync, packed(), packed(next), Date.now())};
   if (save()) { render(); syncSoon(); return true; }
   db = old; render();
   toast('Tallennus ei onnistunut. Selaimen muisti voi olla täynnä.');
@@ -770,9 +784,39 @@ for (const id of ['f-cam', 'f-gal']) $(id).addEventListener('change', async e =>
   URL.revokeObjectURL(u);
 });
 /* ---------- Näkymät ---------- */
-let view = 'collection', filter = 'all', scan = null, chosen = null, code = '';
+let view = 'collection', tab = 'own', filter = 'all', scan = null, chosen = null, code = '';
 const FILTERS = {all:['Kaikki', () => true], prod:['Tuotannossa', inProduction], old:['Poistuneet', m => spans(m.years).length > 0 && !inProduction(m)], photo:['Oma kuva', m => !!m.photo], multi:['Tuplat', m => m.qty > 1]};
 const SORT = {new:(a, b) => b.added - a.added, name:(a, b) => a.name.localeCompare(b.name, 'fi'), value:(a, b) => (b.max ?? b.min ?? -1) - (a.max ?? a.min ?? -1), year:(a, b) => (spans(a.years)[0]?.[0] ?? 9999) - (spans(b.years)[0]?.[0] ?? 9999)};
+
+/* ---------- Puuttuvat ja toivelista ---------- */
+const wished = c => db.wishes.includes(c.id);
+const missing = () => MUG_CATALOG_DB.filter(c => !ownedBy(c));
+const heart = c => `<button class="wish" data-wish="${esc(c.id)}" aria-pressed="${wished(c)}" aria-label="Toivelistalla: ${esc(c.name)}">${icon('heart')}</button>`;
+const wishButton = c => `<button class="alt" data-wish="${esc(c.id)}">${icon('heart')}${wished(c) ? 'Poista toivelistalta' : 'Lisää toivelistalle'}</button>`;
+function toggleWish(id){
+  const on = !db.wishes.includes(id), old = db.wishes;
+  if (!commit(db.mugs, on ? [...old, id] : old.filter(x => x !== id))) return;
+  if (sheet === 'cat') openCat(id);
+  toast(on ? 'Lisätty toivelistalle' : 'Poistettu toivelistalta', () => { commit(db.mugs, on ? db.wishes.filter(x => x !== id) : wishIds([...db.wishes, id])); if (sheet === 'cat') openCat(id); });
+  ($('sheet').hidden ? $('app') : $('sheet')).querySelector(`[data-wish="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+}
+/* Luettelon muki, jota käyttäjällä ei ole */
+function openCat(id){
+  const c = MUG_CATALOG_DB.find(x => x.id === id); if (!c) return;
+  openSheet('cat', c.name, `<div class="photo">${pic(c)}</div><p class="hint">Piirros näyttää vain mukin värit.</p>${photoLink(c, 'Katso oikea kuva ja hinta-arvio')}
+    <dl>${[['Hahmo', c.who || c.character], ['Julkaisuvuodet', c.years], ['Väri', cap(c.color)], ['Hinta-arvio', hasPrice(c) ? `${price(c)} (vuoden ${c.priceYear} arvio)` : '']].filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>${wishButton(c)}`,
+    `<button class="main" data-addcat="${esc(c.id)}">Minulla on tämä, lisää kokoelmaan</button>`);
+}
+function renderCatalog(){
+  const all = missing(), base = tab === 'wish' ? all.filter(wished) : all, list = search(base.filter(FILTERS[filter][1]), $('q').value).sort(SORT.name), have = MUG_CATALOG_DB.length - all.length;
+  $('items').className = list.length ? 'list' : '';
+  $('items').innerHTML = !base.length
+    ? tab === 'wish' ? '<div class="empty"><h2>Toivelista on tyhjä</h2><p>Merkitse sydämellä mukit, joita etsit. Kauppatila kertoo, kun löydät niistä jonkin.</p><button class="main" data-tab="miss">Selaa puuttuvia mukeja</button></div>'
+      : '<div class="empty"><h2>Sinulla on kaikki luettelon mukit</h2></div>'
+    : !list.length ? '<div class="empty"><h2>Ei osumia</h2><p>Kokeile toista hakusanaa tai suodatinta.</p><button class="alt" data-reset>Näytä kaikki mukit</button></div>'
+    : (tab === 'miss' ? `<p class="hint">Sinulla on ${have}/${MUG_CATALOG_DB.length} luettelon mukia. Luettelo täydentyy vähitellen, ja itse nimeämäsi muki voi näkyä tässä puuttuvana.</p>` : '')
+      + list.map(c => `<div class="cat can">${line(c, '', `data-cat="${esc(c.id)}"`)}${photoLink(c, icon('image'))}${heart(c)}</div>`).join('');
+}
 
 function render(){
   const all = db.mugs, n = all.reduce((s, m) => s + m.qty, 0), priced = all.filter(hasPrice), miss = all.length - priced.length;
@@ -782,16 +826,21 @@ function render(){
   $('samplenote').hidden = !all.some(m => m.sample);
   renderSyncNote();
   /* Tyhjällä hyllyllä ei ole haettavaa eikä arvoa */
-  $('tools').hidden = $('b-value').hidden = !all.length;
-  $('chips').innerHTML = Object.entries(FILTERS).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === filter}">${f[0]}</button>`).join('');
+  $('b-value').hidden = !all.length; $('tools').hidden = tab === 'own' && !all.length;
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.tab === tab);
+  $('b-view').hidden = tab !== 'own'; if (tab !== 'own') $('viewrow').hidden = true;
+  $('b-view').setAttribute('aria-expanded', !$('viewrow').hidden); $('b-view').parentElement.style.gridTemplateColumns = tab === 'own' ? '' : '1fr';
+  $('q').setAttribute('aria-label', {own:'Hae kokoelmasta', miss:'Hae puuttuvista', wish:'Hae toivelistalta'}[tab]);
+  $('chips').innerHTML = Object.entries(FILTERS).filter(([k]) => tab === 'own' || !['photo', 'multi'].includes(k)).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === filter}">${f[0]}</button>`).join('');
   for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.l === db.layout);
   $('sort').value = db.sort;
   const list = search(all.filter(FILTERS[filter][1]), $('q').value).sort(SORT[db.sort] || SORT.new);
   $('items').className = !list.length ? '' : db.layout === 'grid' ? 'grid' : 'list';
   $('items').innerHTML = !all.length
-    ? `<div class="empty">${mugSVG({tint:'#efb3c0', motif:'heart'})}<h2>Hylly on vielä tyhjä</h2><p>Lisää mukisi kuvalla tai hae se luettelosta.</p><button class="main" data-add>Lisää ensimmäinen muki</button><button class="alt" data-samples>Kokeile esimerkeillä</button>${canSync() && !user ? '<button class="text" data-account>Hae mukit toiselta laitteelta</button>' : ''}</div>`
+    ? `<div class="empty">${mugSVG({tint:'#efb3c0', colors:'fff0b8:20 bfe3e0:25 c72f5c:12'})}<h2>Hylly on vielä tyhjä</h2><p>Lisää mukisi kuvalla tai hae se luettelosta.</p><button class="main" data-add>Lisää ensimmäinen muki</button><button class="alt" data-samples>Kokeile esimerkeillä</button>${canSync() && !user ? '<button class="text" data-account>Hae mukit toiselta laitteelta</button>' : ''}</div>`
     : !list.length ? `<div class="empty"><h2>Ei osumia</h2><p>Kokeile toista hakusanaa tai suodatinta.</p><button class="alt" data-reset>Näytä kaikki mukit</button></div>`
     : list.map(db.layout === 'grid' ? card : m => line(m, `<strong>${price(m)}</strong>`)).join('');
+  if (tab !== 'own') renderCatalog();
   for (const v of ['collection', 'shop']) { $('v-' + v).hidden = v !== view; view === v ? $('n-' + v).setAttribute('aria-current', 'page') : $('n-' + v).removeAttribute('aria-current'); }
   renderShop();
 }
@@ -805,12 +854,12 @@ const photoLink = (c, text = 'Katso kuva') => c.url ? `<a class="see" href="${es
 const catLine = (c, end, attr) => `<div class="cat">${line(c, end, attr)}${photoLink(c, icon('image'))}</div>`;
 
 function verdict(c){
-  const own = c.owned || ownedBy(c), near = own ? [] : nearOwn(c, $('sq').value);
+  const wish = wished(c) ? '<b>Tämä on toivelistallasi.</b> ' : '', own = c.owned || ownedBy(c), near = own ? [] : nearOwn(c, $('sq').value);
   return own
     ? `<div class="verdict have" role="alert"><span class="pic">${pic(own)}</span><h2>Sinulla on jo tämä</h2><p>${esc(own.name)}, ${own.qty} kpl${own.sample ? ' (esimerkkimuki)' : ''}</p>${code && !own.codes.includes(code) ? `<button class="main" data-link="${esc(own.id)}">Tallenna viivakoodi tähän mukiin</button>` : ''}<button class="alt" data-open="${esc(own.id)}">Katso omaa mukiasi</button></div>`
-    : near.length ? `<div class="verdict maybe"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${esc(c.name)}, ${price(c)}. Tarkista vielä omat mukisi alta.</p>${photoLink(c)}</div>
-      <div class="box"><b>Onko se jokin näistä?</b>${near.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}</div><button class="alt" data-addcat="${esc(c.id)}">Ei ole, lisää kokoelmaan</button>`
-    : `<div class="verdict free"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${esc(c.name)}, ${price(c)}</p>${photoLink(c)}<button class="main" data-addcat="${esc(c.id)}">Lisää kokoelmaan</button></div>`;
+    : near.length ? `<div class="verdict maybe"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${wish}${esc(c.name)}, ${price(c)}. Tarkista vielä omat mukisi alta.</p>${photoLink(c)}</div>
+      <div class="box"><b>Onko se jokin näistä?</b>${near.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}</div><button class="alt" data-addcat="${esc(c.id)}">Ei ole, lisää kokoelmaan</button>${wishButton(c)}`
+    : `<div class="verdict free"><span class="pic">${pic(c)}</span><h2>Ei löytynyt tällä nimellä</h2><p>${wish}${esc(c.name)}, ${price(c)}</p>${photoLink(c)}<button class="main" data-addcat="${esc(c.id)}">Lisää kokoelmaan</button></div>${wishButton(c)}`;
 }
 /* Tuntematon koodi ei tarkoita, ettei mukia ole: koodi vain puuttuu mukin tiedoista. */
 const unknownCode = c => `<div class="box"><h2 style="font-size:20px">Viivakoodi ei ole vielä tuttu</h2><p>Koodia ${c} ei ole tallennettu yhteenkään mukiisi. Muki voi silti olla kokoelmassasi, joten hae se vielä nimellä. Voit samalla tallentaa koodin mukiin.</p></div>`;
@@ -835,7 +884,7 @@ function renderShop(){
   if (!mine.length && !rest.length) { out.innerHTML = `<div class="box"><h2 style="font-size:20px">Kokoelmastasi ei löytynyt osumaa</h2><p>Mukia ”${esc(q)}” ei ole myöskään luettelossa. Tarkista kirjoitusasu tai kokeile hahmon nimeä.</p></div><button class="alt" data-addname>Lisää se uutena mukina</button>`; return; }
   out.innerHTML = !typo && mine.length + rest.length === 1 ? verdict(mine[0] ? {...mine[0], owned:mine[0]} : rest[0])
     : (typo ? `<p><b>Tarkoititko jotain näistä?</b> Haulla ”${esc(q)}” ei löytynyt tarkkaa osumaa.</p>` : '') + (mine.length ? `<div><h2 class="alert group have" role="alert">Sinulla on: ${mine.length} ${mine.length === 1 ? 'osuma' : 'osumaa'}</h2>${mine.map(m => line(m, tag(true), `data-own="${esc(m.id)}"`)).join('')}</div>` : typo ? '' : '<p>Omista mukeistasi ei löytynyt osumaa tällä haulla.</p>')
-      + (rest.length ? `<div><h2 class="group">${mine.length ? 'Muut luettelossa' : 'Luettelossa'}: ${rest.length}</h2>${rest.map(c => catLine(c, '', `data-choose="${esc(c.id)}"`)).join('')}</div>` : '') + (typo ? '<button class="alt" data-addname>Ei mikään näistä, lisää uutena</button>' : '');
+      + (rest.length ? `<div><h2 class="group">${mine.length ? 'Muut luettelossa' : 'Luettelossa'}: ${rest.length}</h2>${rest.map(c => catLine(c, wished(c) ? '<span class="tag wished">Toive</span>' : '', `data-choose="${esc(c.id)}"`)).join('')}</div>` : '') + (typo ? '<button class="alt" data-addname>Ei mikään näistä, lisää uutena</button>' : '');
 }
 async function startScan(photo, second, who = ''){
   const s = scan = {photo, photos:second ? [photo, second] : [photo], busy:true, hits:[], who}; chosen = null; $('sq').value = ''; renderShop();
@@ -1040,7 +1089,9 @@ function saveDraft(){
   if (draft.editId) { next = db.mugs.some(x => x.id === m.id) ? db.mugs.map(x => x.id === m.id ? m : x) : [m, ...db.mugs]; msg = 'Muutokset tallennettu'; }
   else if (dup) { next = db.mugs.map(x => x.id === dup.id ? {...x, qty:x.qty + qty, paid:x.paid == null && paid == null ? null : (x.paid || 0) + (paid || 0), codes:codeList([...x.codes, ...m.codes]), photo:x.photo || m.photo, condition:x.condition || m.condition, sticker:x.sticker || m.sticker, notes:[x.notes, m.notes, x.condition && m.condition && x.condition !== m.condition ? `Lisätyn kappaleen kunto: ${condText(m)}` : ''].filter(Boolean).join('\n'), sample:false} : x); msg = `Lisätty tuplana: nyt ${dup.qty + qty} kpl.` + ((dup.paid == null) !== (paid == null) ? ' Tarkista hankintahinta.' : ''); }
   else { next = [m, ...db.mugs]; msg = 'Muki lisätty kokoelmaan'; }
-  if (commit(next)) { closeSheet(); chosen = null; code = ''; renderShop(); toast(msg); }
+  const got = cid && db.wishes.includes(cid);
+  if (got) msg += '. Se poistui toivelistalta.';
+  if (commit(next, got ? db.wishes.filter(x => x !== cid) : db.wishes)) { closeSheet(); chosen = null; code = ''; renderShop(); toast(msg); }
 }
 function remove(id){
   const old = db.mugs, m = old.find(x => x.id === id);
@@ -1112,7 +1163,7 @@ function openMail(){
   };
 }
 async function exportData(){
-  const data = JSON.stringify({app:'MukiMuisti', version:1, mugs:db.mugs}, null, 1), d = new Date();
+  const data = JSON.stringify({app:'MukiMuisti', version:1, mugs:db.mugs, wishes:db.wishes}, null, 1), d = new Date();
   const filename = `mukimuisti-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
   if (window.claude?.use) {
     try { const dl = await claude.use('downloads'); if (!dl) return toast('Lataus ei ole käytettävissä tässä näkymässä.'); await dl.save({filename, data}); toast('Varmuuskopio tallennettu'); } catch (e) { toast('Varmuuskopiota ei tallennettu.'); }
@@ -1124,8 +1175,8 @@ async function exportData(){
 $('f-json').addEventListener('change', async e => {
   try {
     const j = JSON.parse(await e.target.files[0].text()); if (!Array.isArray(j.mugs)) throw 0;
-    const seen = new Set(), add = j.mugs.filter(m => m && m.name).map(clean).filter(m => !seen.has(m.id) && seen.add(m.id)), old = db.mugs;
-    if (commit([...add, ...old.filter(m => !m.sample && !seen.has(m.id))])) { closeSheet(); toast(`Palautettu ${add.length} mukin tiedot`, () => commit(old)); }
+    const seen = new Set(), add = j.mugs.filter(m => m && m.name).map(clean).filter(m => !seen.has(m.id) && seen.add(m.id)), old = db.mugs, oldWishes = db.wishes;
+    if (commit([...add, ...old.filter(m => !m.sample && !seen.has(m.id))], wishIds([...oldWishes, ...wishIds(j.wishes)]))) { closeSheet(); toast(`Palautettu ${add.length} mukin tiedot`, () => commit(old, oldWishes)); }
   } catch (err) { toast('Tiedosto ei ole MukiMuistin varmuuskopio.'); }
 });
 /* ---------- Tili ja synkronointi ----------
@@ -1181,8 +1232,8 @@ function renderAccount(){ renderSyncNote(); if (sheet === 'settings' && $('accou
 function setSync(state){ syncState = state; if (state === 'ok') syncedAt = Date.now(); renderAccount(); }
 /* Tallentaa palvelimelta tulleen tilan. Jos se ei mahdu, tililtä tulleet kuvat jäävät tilille. */
 function keep(next){
-  const old = db, put = mugs => { db = {...db, mugs, sync:next.sync}; return save(); };
-  if (JSON.stringify([db.mugs, db.sync]) === JSON.stringify([next.mugs, next.sync])) return;
+  const old = db, put = items => { db = {...db, ...SYNC.unpack(items), sync:next.sync}; return save(); };
+  if (JSON.stringify([packed(), db.sync]) === JSON.stringify([next.mugs, next.sync])) return;
   if (!put(next.mugs) && !put(SYNC.dropPhotos(next.mugs, next.received, next.sync.pending))) { db = old; save(); throw new Error('device full'); }
   render();
 }
@@ -1198,7 +1249,7 @@ async function attachDevice(){
     if (res.reset) throw new Error('reset');
     for (const r of res.rows) remote.set(r.id, r);
   } while (res.more);
-  const own = () => db.mugs.filter(m => !m.sample); let merge = false;
+  const own = () => packed().filter(m => !m.sample); let merge = false;
   if (db.sync && own().length) {   // laitteen mukit kuuluvat toiselle tilille
     const yes = await choose('Lisätäänkö mukit tähän tiliin?', `Tämän laitteen mukit ovat olleet toisella tilillä. Olet nyt kirjautunut osoitteella ${user.email}.`, 'Lisää tähän tiliin', 'Kirjaudu ulos');
     if (yes === null) return false;
@@ -1211,7 +1262,7 @@ async function attachDevice(){
     if (merge === null) return false;
   }
   if (user?.id !== owner) return false;
-  keep(SYNC.attach(owner, db.mugs, remote, res, merge, Date.now(), clean, norm));
+  keep(SYNC.attach(owner, packed(), remote, res, merge, Date.now(), clean, norm));
   return true;
 }
 async function syncOnce(){
@@ -1227,14 +1278,14 @@ async function syncOnce(){
     asked = false;
   }
   for (let more = true; more;) {
-    const owner = user.id, before = db.sync.pending.length, sent = SYNC.batch(db.sync, db.mugs);
+    const owner = user.id, before = db.sync.pending.length, sent = SYNC.batch(db.sync, packed());
     const res = await call('mukimuisti_sync', {p_user:owner, p_epoch:db.sync.epoch, p_since:db.sync.seq, p_changes:sent});
     if (db.sync?.owner !== owner) return;
     if (res.reset) {   // mukit on poistettu tililtä toisella laitteella
       release(); await endSession(); expired = false; setSync('');
       toast('Mukit on poistettu tililtä. Ne ovat yhä tällä laitteella.'); return;
     }
-    keep(SYNC.apply(db.sync, db.mugs, sent, res, clean));
+    keep(SYNC.apply(db.sync, packed(), sent, res, clean));
     more = res.more || db.sync.pending.length > 0 && db.sync.pending.length < before;
   }
   setSync('ok');
@@ -1258,7 +1309,7 @@ async function signOut(){
   const attached = db.sync?.owner === user.id, n = attached ? db.sync.pending.length : 0;
   if (attached && await choose('Kirjaudutaanko ulos?', n ? `${changes(n)} lähetystä. Jos kirjaudut ulos nyt, ne katoavat.` : 'Mukit poistuvat tältä laitteelta. Ne säilyvät tililläsi, ja näet ne taas, kun kirjaudut.', n ? 'Pysy kirjautuneena' : 'Kirjaudu ulos', n ? 'Kirjaudu ulos silti' : 'Peruuta') !== !n) return;
   await endSession(); expired = false;
-  if (attached) { db = {...db, mugs:db.mugs.filter(m => m.sample), sync:null}; save(); }
+  if (attached) { db = {...db, mugs:db.mugs.filter(m => m.sample), wishes:[], sync:null}; save(); }
   setSync(''); closeSheet(); render(); toast('Kirjauduit ulos');
 }
 async function eraseAccount(){
@@ -1272,7 +1323,7 @@ async function startSync(){
   const url = new URL(location.href), failed = url.searchParams.has('error'), back = url.searchParams.has('code');
   if (failed) { for (const k of ['error', 'error_code', 'error_description']) url.searchParams.delete(k); history.replaceState(history.state, '', url.pathname + url.search); toast('Kirjautuminen ei onnistunut. Yritä uudelleen.'); }
   /* Muissa välilehdissä tehdyt muutokset, jottei vanha tila korvaa niitä */
-  addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { const s = JSON.parse(e.newValue); db = {...db, mugs:s.mugs.filter(m => m && m.name).map(clean), sync:readSync(s.sync)}; render(); } catch (err) {} });
+  addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { const s = JSON.parse(e.newValue); db = {...db, mugs:s.mugs.filter(m => m && m.name).map(clean), wishes:wishIds(s.wishes), sync:readSync(s.sync)}; render(); } catch (err) {} });
   const due = () => { if (!document.hidden && (user || db.sync)) sync(); };
   addEventListener('online', due); document.addEventListener('visibilitychange', due); setInterval(due, SYNC_EVERY);
   let session = null; try { session = localStorage.getItem(AUTH_KEY); } catch (e) {}
@@ -1313,6 +1364,9 @@ const cat = id => MUG_CATALOG_DB.find(c => c.id === id);
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.open) openMug(d.open);
+  else if (d.tab) { tab = d.tab; filter = 'all'; $('q').value = ''; render(); }
+  else if (d.wish) toggleWish(d.wish);
+  else if (d.cat) openCat(d.cat);
   else if (d.f) { filter = d.f; render(); }
   else if (d.l) { db.layout = d.l; save(); render(); }
   else if ('add' in d) openForm({});
@@ -1322,7 +1376,7 @@ document.addEventListener('click', e => {
   else if (d.own) { const m = db.mugs.find(x => x.id === d.own); chosen = {...m, owned:m}; renderShop(); }
   else if ('back' in d) { chosen = null; renderShop(); }
   else if ('endscan' in d) { scan = null; renderShop(); $('sq').focus(); }
-  else if (d.addcat) openForm({...cat(d.addcat), catalogId:d.addcat, photo:scan?.photo || '', codes:[code]});
+  else if (d.addcat) openForm({...cat(d.addcat), catalogId:d.addcat, photo:view === 'shop' && scan?.photo || '', codes:[code]});
   else if ('addname' in d) openForm({name:$('sq').value.trim(), codes:[code]});
   else if (d.usecode) { useCode(d.usecode); $('sq').focus(); }
   else if (d.addcode) openForm({codes:[d.addcode]});

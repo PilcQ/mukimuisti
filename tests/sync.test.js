@@ -68,3 +68,19 @@ test('isot kuvat lähtevät erissä', () => {
   const s = server(); let a = join(s, [1, 2, 3].map(i => mug('m' + i, 'n' + i, {photo:'x'.repeat(250000)})));
   assert.equal(SYNC.batch(a.sync, a.mugs).length, 1); for (let i = 0; i < 3; i++) a = round(s, a); assert.equal(a.sync.pending.length, 0);
 });
+
+test('toivelista synkronoituu laitteiden välillä, ja poistettu toive poistuu muualtakin', () => {
+  const name = id => id.toUpperCase(), pack = (m, w) => SYNC.pack(m, w, name, clean), own = clean({id:'a', name:'Oma'});
+  const empty = {owner:'u', epoch:'e', seq:0, at:{}, pending:[]};
+  const sync = SYNC.track(empty, pack([own], []), pack([own], ['mörkö']), 5), sent = SYNC.batch(sync, pack([own], ['mörkö']));
+  assert.deepEqual(sent.map(c => c.id), ['toive:mörkö']);
+  const got = SYNC.apply(empty, pack([], []), [], {epoch:'e', seq:1, acks:[], rows:sent}, clean);
+  assert.deepEqual(SYNC.unpack(got.mugs), {mugs:[], wishes:['mörkö']});
+  const gone = SYNC.track(got.sync, got.mugs, pack([], []), 9);
+  assert.deepEqual(SYNC.batch(gone, pack([], [])).map(c => [c.id, c.data]), [['toive:mörkö', null]]);
+});
+test('toive ei sekoitu samannimiseen omaan mukiin', () => {
+  const own = clean({id:'a', name:'Mörkö', catalogId:'morko'}), items = SYNC.pack([own], ['morko'], () => 'Mörkö', clean);
+  assert.deepEqual(SYNC.unpack(items), {mugs:[own], wishes:['morko']});
+  assert.deepEqual(SYNC.twins([own], new Map(items.slice(1).map(m => [m.id, {at:1, data:m}])), x => x.toLowerCase()), []);
+});
