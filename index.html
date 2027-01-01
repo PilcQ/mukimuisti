@@ -133,6 +133,7 @@ select{height:46px;border:0;background:var(--fill);border-radius:14px;padding:0 
 .more>div{display:grid;gap:14px;padding:6px 14px 16px}
 .wish{width:44px;padding:0;display:grid;place-items:center;border-radius:12px;color:var(--hot)}.wish svg{width:24px;height:24px}.wish[aria-pressed=true] svg{fill:currentColor}
 .cat.can{grid-template-columns:1fr auto auto}
+.own{justify-self:start;display:inline-block;font-size:12px;font-weight:600;line-height:1.4;border:1.5px dashed var(--soft);border-radius:8px;padding:0 6px;margin:2px 0;color:var(--soft)}
 .tag.wished{background:var(--butter);color:var(--ink)}
 #d-sugg:empty,#d-dup:empty,#d-hits:empty{display:none}
 
@@ -785,7 +786,7 @@ for (const id of ['f-cam', 'f-gal']) $(id).addEventListener('change', async e =>
 });
 /* ---------- Näkymät ---------- */
 let view = 'collection', tab = 'own', filter = 'all', scan = null, chosen = null, code = '';
-const FILTERS = {all:['Kaikki', () => true], prod:['Tuotannossa', inProduction], old:['Poistuneet', m => spans(m.years).length > 0 && !inProduction(m)], photo:['Oma kuva', m => !!m.photo], multi:['Tuplat', m => m.qty > 1]};
+const FILTERS = {all:['Kaikki', () => true], prod:['Tuotannossa', inProduction], old:['Poistuneet', m => spans(m.years).length > 0 && !inProduction(m)], photo:['Oma kuva', m => !!m.photo], multi:['Tuplat', m => m.qty > 1], named:['Oma nimi', m => !official(m)]};
 const SORT = {new:(a, b) => b.added - a.added, name:(a, b) => a.name.localeCompare(b.name, 'fi'), value:(a, b) => (b.max ?? b.min ?? -1) - (a.max ?? a.min ?? -1), year:(a, b) => (spans(a.years)[0]?.[0] ?? 9999) - (spans(b.years)[0]?.[0] ?? 9999)};
 
 /* ---------- Puuttuvat ja toivelista ---------- */
@@ -831,7 +832,7 @@ function render(){
   $('b-view').hidden = tab !== 'own'; if (tab !== 'own') $('viewrow').hidden = true;
   $('b-view').setAttribute('aria-expanded', !$('viewrow').hidden); $('b-view').parentElement.style.gridTemplateColumns = tab === 'own' ? '' : '1fr';
   $('q').setAttribute('aria-label', {own:'Hae kokoelmasta', miss:'Hae puuttuvista', wish:'Hae toivelistalta'}[tab]);
-  $('chips').innerHTML = Object.entries(FILTERS).filter(([k]) => tab === 'own' || !['photo', 'multi'].includes(k)).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === filter}">${f[0]}</button>`).join('');
+  $('chips').innerHTML = Object.entries(FILTERS).filter(([k]) => tab === 'own' || !['photo', 'multi', 'named'].includes(k)).map(([k, f]) => `<button data-f="${k}" aria-pressed="${k === filter}">${f[0]}</button>`).join('');
   for (const b of $('seg').children) b.setAttribute('aria-pressed', b.dataset.l === db.layout);
   $('sort').value = db.sort;
   const list = search(all.filter(FILTERS[filter][1]), $('q').value).sort(SORT[db.sort] || SORT.new);
@@ -844,8 +845,11 @@ function render(){
   for (const v of ['collection', 'shop']) { $('v-' + v).hidden = v !== view; view === v ? $('n-' + v).setAttribute('aria-current', 'page') : $('n-' + v).removeAttribute('aria-current'); }
   renderShop();
 }
-const card = m => `<button class="mug" data-open="${esc(m.id)}"><div class="stage">${pic(m)}${m.qty > 1 ? `<span class="qty">${m.qty} kpl</span>` : ''}</div><div><b>${esc(m.name)}</b><small>${esc(m.years) || 'Vuosi puuttuu'}</small><strong>${price(m)}</strong></div></button>`;
-const line = (m, end, attr = `data-open="${esc(m.id)}"`) => `<button class="line" ${attr}><span class="thumb">${pic(m)}</span><span><b>${esc(m.name)}${m.qty > 1 ? ` (${m.qty} kpl)` : ''}</b><small>${esc([m.years, m.color].filter(Boolean).join(', ')) || 'Ei lisätietoja'}</small></span>${end}</button>`;
+/* Luettelon mukilla on virallinen nimi. Muut ovat käyttäjän itse nimeämiä, ja ne merkitään. */
+const official = m => !!(m.catalogId || lookup(m.name));
+const ownName = m => official(m) ? '' : '<span class="own">Oma nimi</span>';
+const card = m => `<button class="mug" data-open="${esc(m.id)}"><div class="stage">${pic(m)}${m.qty > 1 ? `<span class="qty">${m.qty} kpl</span>` : ''}</div><div><b>${esc(m.name)}</b>${ownName(m)}<small>${esc(m.years) || 'Vuosi puuttuu'}</small><strong>${price(m)}</strong></div></button>`;
+const line = (m, end, attr = `data-open="${esc(m.id)}"`) => `<button class="line" ${attr}><span class="thumb">${pic(m)}</span><span><b>${esc(m.name)}${m.qty > 1 ? ` (${m.qty} kpl)` : ''}</b>${ownName(m)}<small>${esc([m.years, m.color].filter(Boolean).join(', ')) || 'Ei lisätietoja'}</small></span>${end}</button>`;
 /* Vain oma muki merkitään. Merkki puuttuvasta mukista näyttäisi ostoluvalta, vaikka muki voi olla tallessa toisella nimellä. */
 const tag = own => own ? '<span class="tag have">Löytyy jo</span>' : '';
 
@@ -996,8 +1000,8 @@ addEventListener('popstate', () => {
 });
 function openMug(id){
   const m = db.mugs.find(x => x.id === id); if (!m) return;
-  const url = priceUrl(m), rows = [['Hahmo', m.character], ['Julkaisuvuodet', m.years], ['Väri', cap(m.color)], ['Hinta-arvio', price(m) + (hasPrice(m) && m.priceYear ? ` (vuoden ${m.priceYear} arvio)` : '')], ['Hankintahinta', m.paid == null ? '' : nf(m.paid) + ' €' + (m.qty > 1 ? ' yhteensä' : '')], ['Määrä', m.qty + ' kpl'], ['Kunto', cap(condText(m))], ['Viivakoodi', m.codes.join(', ')], ['Muistiinpanot', m.notes]].filter(r => r[1]);
-  openSheet('mug', m.name, `<div class="photo">${pic(m)}</div>${m.photoLater ? '<p class="hint">Mukin kuva on tililläsi, mutta se ei mahtunut tämän selaimen muistiin.</p>' : ''}<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
+  const url = priceUrl(m), rows = [['Nimi', official(m) ? 'Luettelon virallinen nimi' : 'Itse annettu'], ['Hahmo', m.character], ['Julkaisuvuodet', m.years], ['Väri', cap(m.color)], ['Hinta-arvio', price(m) + (hasPrice(m) && m.priceYear ? ` (vuoden ${m.priceYear} arvio)` : '')], ['Hankintahinta', m.paid == null ? '' : nf(m.paid) + ' €' + (m.qty > 1 ? ' yhteensä' : '')], ['Määrä', m.qty + ' kpl'], ['Kunto', cap(condText(m))], ['Viivakoodi', m.codes.join(', ')], ['Muistiinpanot', m.notes]].filter(r => r[1]);
+  openSheet('mug', m.name, `<div class="photo">${pic(m)}</div>${m.photoLater ? '<p class="hint">Mukin kuva on tililläsi, mutta se ei mahtunut tämän selaimen muistiin.</p>' : ''}<dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>${official(m) ? '' : '<p class="hint">Jos muki on luettelossa, valitse Muokkaa, kirjoita mukin nimeä ja valitse se ehdotuksista. Silloin muki ei näy puuttuvana.</p>'}
     <div class="box"><b>Tarkista ajantasainen hinta</b><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${url.includes('/?s=') ? 'Hae nimellä: ' : ''}${esc(new URL(url).hostname.replace('www.', ''))}</a><a href="https://www.mukify.com" target="_blank" rel="noopener noreferrer">mukify.com</a></div>`,
     `<div class="two"><button class="alt" data-del="${esc(m.id)}">Poista</button><button class="main" data-edit="${esc(m.id)}">Muokkaa</button></div>`);
 }

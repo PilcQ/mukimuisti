@@ -10,7 +10,7 @@ Kuvissa on esimerkkitietoja.
 
 ## Ominaisuudet
 
-- **Kokoelma** ruudukkona tai listana. Hae nimellä, värillä, hahmolla, vuodella tai viivakoodilla, ja suodata ja järjestä mukit.
+- **Kokoelma** ruudukkona tai listana. Hae nimellä, värillä, hahmolla, vuodella tai viivakoodilla, ja suodata ja järjestä mukit. Itse nimetyissä mukeissa lukee **Oma nimi**, ja ne saa näkyviin samannimisellä suodattimella.
 - **Puuttuvat** näyttää luettelon mukit, joita sinulla ei ole. **Toivelistalle** merkitset sydämellä mukit, joita etsit. Kauppatila kertoo, kun haettu muki on toivelistalla, ja muki poistuu listalta, kun lisäät sen kokoelmaan.
 - **Kauppatila** kertoo, löytyykö muki jo kokoelmastasi. Hae kirjoittamalla tai viivakoodilla. Tulokset ovat ryhmissä: ensin omat mukisi, sitten muut luettelon mukit. Kuvasta saat ehdotuksia värien ja niiden osuuksien perusteella. Haku sietää kirjoitusvirheitä ja näyttää saman hahmon omat mukisi, jos tarkkaa nimeä ei löydy.
 - **Viivakoodi** luetaan kameralla tai kuvasta, tai numerot voi kirjoittaa. Sovellus tunnistaa koodit, jotka olet tallentanut omiin mukeihisi. Luettelossa ei ole koodeja valmiina.
