@@ -596,7 +596,9 @@ const MUG_CATALOG_DB = [
   {id:'abc-e-0-4-l', name:'ABC E 0,4 l', character:'Mymmeli', years:'2022–', color:'oranssi', tint:'#f2bba1', motif:'star', min:null, max:null, slug:'abc-e', who:'Mymmeli, Muumipeikko ja herra Virkkunen',
    colors:'f2bba1:38 eae6df:26 db9d84:15 014c60:8 487b87:6 9e8d86:4 94c2c4:4'},
   {id:'abc-h-0-4-l', name:'ABC H 0,4 l', character:'Nipsu', years:'2023–', color:'turkoosi', tint:'#9bd2d4', motif:'leaf', min:null, max:null, slug:'abc-h', who:'Nipsu, Muumipeikko, Muumimamma, Muumipappa ja Nuuskamuikkunen',
-   colors:'9bd2d4:29 e1dfdb:24 74afb1:18 ebb095:12 0f4e5d:7 4d858c:6 837872:3'}
+   colors:'9bd2d4:29 e1dfdb:24 74afb1:18 ebb095:12 0f4e5d:7 4d858c:6 837872:3'},
+  {id:'muumilaakso', name:'Muumilaakso', character:'Muumilaakson väki', years:'2017', color:'vihreä ja vaaleansininen', tint:'#5d8924', motif:'leaf', min:null, max:null, who:'Muumipappa, Muumipeikko, Niiskuneiti, Nipsu, Hemuli, Tiuhti, Viuhti, Hattivatit ja Taikuri',
+   colors:'cad2c9:31 5d8924:25 41744a:15 b1bd7f:13 183436:8 ce563f:4 1f3f7e:4'}
 ].map(m => ({...m, priceYear:m.min == null ? null : 2023, url:m.slug ? SRC + m.slug + '/' : ''}));
 const SAMPLES = ['nuuskamuikkunen-vihrea','pikku-myy-punainen','muumipeikko-turkoosi','nipsu-ruskea','niiskuneiti-lila','muumipappa-purjehtii'];
 
